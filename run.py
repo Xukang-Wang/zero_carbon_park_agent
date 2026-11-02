@@ -11,11 +11,15 @@ def main():
     import argparse
     parser = argparse.ArgumentParser(description="zero_carbon_park_agent 零碳园区智慧能源与水务智能体系统")
     parser.add_argument("command", nargs="?", default="run",
-                        choices=["init", "train", "run", "demo"],
+                        choices=["init", "train", "run", "local", "demo"],
                         help="命令: init(初始化), train(训练模型), run(启动服务), demo(演示工作流)")
     args = parser.parse_args()
 
-    if args.command == "init":
+    if args.command == "local":
+        import uvicorn
+        uvicorn.run("backend.local_app:app", host="127.0.0.1", port=8000)
+
+    elif args.command == "init":
         print("初始化系统...")
         from backend.init_db import main as init_main
         init_main()

@@ -168,7 +168,11 @@ def scenario(day, strategy, pv_scale, load_scale, capacity):
     base = summarize(dispatch(rows, data["assumptions"], "baseline", pv_scale, load_scale, capacity))
     plan = dispatch(rows, data["assumptions"], strategy, pv_scale, load_scale, capacity)
     summary = summarize(plan)
-    return {"baseline": base, "summary": summary, "series": plan, "savings_cny": base["cost_cny"] - summary["cost_cny"],
+    limit = data['assumptions']['grid_limit_kw']
+    violations = [{'timestamp': r['timestamp'], 'import_kw': r['grid_import_kw'], 'excess_kw': r['grid_import_kw'] - limit} for r in plan if r['grid_import_kw'] > limit + 1e-6]
+    return {"feasibility": {'passed': not violations, 'grid_limit_kw': limit, 'violations': violations,
+                            'note': '校验购电接入上限；未建模电压、潮流、备用与外送容量，不等同于现场可执行性'},
+            "baseline": base, "summary": summary, "series": plan, "savings_cny": base["cost_cny"] - summary["cost_cny"],
             "carbon_saving_t": base["carbon_t"] - summary["carbon_t"], "alerts": alerts(plan, data["assumptions"]),
             "parameters": {"day": rows[0]["timestamp"][:10], "strategy": strategy, "pv_scale": pv_scale, "load_scale": load_scale, "capacity_kwh": capacity},
             "source_fingerprint": data["fingerprint"], "method": "逐小时约束启发式；同情景无储能基线；期末 SOC 回归初始值；成本含充放电吞吐衰减费，不含投资、需量与辅助服务收益。"}

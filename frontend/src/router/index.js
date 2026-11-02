@@ -14,8 +14,12 @@ const EconomicView = () => import('../views/EconomicView.vue')
 const BiomassView = () => import('../views/BiomassView.vue')
 const ParkMonitor = () => import('../views/ParkMonitor.vue')
 
+const MissionCenter = () => import('../views/MissionCenter.vue')
 const routes = [
+  { path: '/missions', component: MissionCenter },
+  { path: '/management', component: MissionCenter },
   { path: '/', component: OperationsCenter },
+  { path: '/work-orders', component: OperationsCenter },
   { path: '/agents', component: OperationsCenter },
   { path: '/scenarios', component: OperationsCenter },
   { path: '/carbon-analysis', component: OperationsCenter },

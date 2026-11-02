@@ -4,14 +4,17 @@ import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import * as echarts from 'echarts'
 const props = defineProps({ option: Object, label: { type: String, default: '园区分析图表' } })
 const el = ref(null)
-let chart, observer
+let chart, observer, motion
+function render() { chart?.setOption({ ...(props.option || {}), animation: !motion?.matches }, true) }
 onMounted(() => {
+  motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  motion.addEventListener('change', render)
   chart = echarts.init(el.value)
-  chart.setOption(props.option || {})
+  render()
   observer = new ResizeObserver(() => chart?.resize())
   observer.observe(el.value)
 })
-watch(() => props.option, value => chart?.setOption(value || {}, true), { deep: true })
-onBeforeUnmount(() => { observer?.disconnect(); chart?.dispose() })
+watch(() => props.option, render, { deep: true })
+onBeforeUnmount(() => { motion?.removeEventListener('change', render); observer?.disconnect(); chart?.dispose() })
 </script>
 <style scoped>.operations-chart { width: 100%; height: 290px; min-width: 0; }</style>

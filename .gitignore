@@ -23,6 +23,7 @@ build/
 # ── 虚拟环境 ──
 venv/
 .venv/
+.venv-local/
 env/
 .env/
 
@@ -56,3 +57,9 @@ data/models/*.pth
 data/models/*.pt
 # Local analytical run history
 data/operations_runs.db*
+
+# Personal presentation workspace and local acceptance captures (not source releases)
+/Presentation/
+/figure/*-review.png
+/figure/*-acceptance.png
+/data/exports/

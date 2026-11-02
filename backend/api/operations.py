@@ -3,8 +3,44 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 from backend.services import operations as service
 from backend.services import operations_workflow as workflow
+from backend.services import work_orders
+from pydantic import constr
 
 router = APIRouter(prefix="/api/v1/operations", tags=["园区分析工作台"])
+
+
+class WorkOrderRequest(BaseModel):
+    day: str
+    alert_index: int = Field(ge=0)
+    owner: constr(strip_whitespace=True, min_length=1, max_length=80)
+
+
+class TransitionRequest(BaseModel):
+    status: Literal['in_progress', 'resolved', 'closed']
+    actor: constr(strip_whitespace=True, min_length=1, max_length=80)
+    note: constr(strip_whitespace=True, min_length=1, max_length=2000)
+    version: int = Field(ge=1)
+
+
+@router.get('/work-orders')
+def list_work_orders():
+    return work_orders.list_orders()
+
+
+@router.post('/work-orders')
+def create_work_order(body: WorkOrderRequest):
+    source = checked(service.overview, body.day)
+    return checked(work_orders.create, source, body.alert_index, body.owner)
+
+
+@router.patch('/work-orders/{order_id}')
+def update_work_order(order_id: str, body: TransitionRequest):
+    try:
+        return work_orders.transition(order_id, body.status, body.actor, body.note, body.version)
+    except KeyError as exc:
+        raise HTTPException(404, '工单不存在') from exc
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
 
 
 class ScenarioRequest(BaseModel):

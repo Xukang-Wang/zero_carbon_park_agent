@@ -4,6 +4,31 @@
 
 ## V2 园区分析工作台
 
+### V3 AI × 新能源制造任务中心
+
+新增 **AI 任务中心**和**经营决策台**：绿电协同排产、需求响应潜力、余电制氢、储能策略比选、日碳预算五类领域计算。可选大模型规划工具和生成证据简报，支持本机兼容模型服务；默认本地规则模式，无 Key 也可运行。任务有持久化轨迹与人工评审，页面增加能力矩阵与轨道动效。
+
+详见 [AI 任务架构、公式边界与模型配置](docs/ai-missions.md)。沿用下方轻量启动步骤，访问 `/missions`；配置模型后需在表单显式选择大模型模式。
+
+### V2.1 本地轻量模式（推荐个人运行）
+
+新增运行处置工单（负责人、证据、复核关闭、SQLite 持久化）、策略购电超限校验、驾驶舱演示模式与动效优化。完整评审及后续路线见 [项目完善评审](docs/improvement-review.md)。
+
+```powershell
+python -m venv .venv-local
+.\.venv-local\Scripts\python.exe -m pip install -r requirements-local.txt
+cd frontend
+npm ci
+npm run build
+cd ..
+.\.venv-local\Scripts\python.exe run.py local
+```
+
+打开 `http://127.0.0.1:8000`，前后端单服务运行，不需要 GPU 或 API Key。轻量模式提供工作台六个页面；原有专业应用使用下方完整安装方式和 `python run.py run`。安装构建完成后可离线运行。数据仍为模拟数据，工单不会下发设备指令。
+
+Windows 后续也可运行 `.\start-local.ps1`；脚本自动选择本地虚拟环境，并为 Anaconda 派生环境补齐当前进程的 DLL 路径，不修改系统设置。
+
+
 新增「青屿 ZERO」统一工作台：深色能碳驾驶舱、可播放的小时能源流、七 Agent 依赖图与事件回放、节点证据、历史运行、储能情景沙盘、碳与资源分析、数据质量及资产台账。
 
 新工作台使用根目录 `data/operations.json` 的 720 条可复现模拟记录，运行存入 `data/operations_runs.db`。数据日期明确显示，排放因子与收益口径明确标注。Agent 为确定性领域计算，不需 LLM Key；原有专业应用继续保留。

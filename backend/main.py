@@ -18,6 +18,8 @@ from config import API_HOST, API_PORT
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """应用生命周期管理"""
+    from backend.services.missions import recover
+    recover()
     print("\n" + "=" * 60)
     print("  zero_carbon_park_agent 零碳园区智慧能源与水务智能体系统")
     print("  启动中...")
@@ -108,6 +110,8 @@ app.include_router(nl_interaction_router)
 app.include_router(park_router)
 from backend.api.operations import router as operations_router
 app.include_router(operations_router)
+from backend.api.missions import router as missions_router
+app.include_router(missions_router)
 
 
 @app.get("/")
