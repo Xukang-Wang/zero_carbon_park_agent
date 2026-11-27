@@ -20,6 +20,7 @@ const routes = [
   { path: '/management', component: MissionCenter },
   { path: '/', component: OperationsCenter },
   { path: '/panorama', component: OperationsCenter },
+  { path: '/frontier', component: OperationsCenter },
   { path: '/work-orders', component: OperationsCenter },
   { path: '/agents', component: OperationsCenter },
   { path: '/scenarios', component: OperationsCenter },

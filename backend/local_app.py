@@ -6,6 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from backend.api.operations import router
 from backend.api.missions import router as missions_router
 from backend.api.copilot import router as copilot_router
+from backend.api.frontier import router as frontier_router
 from backend.services import missions, mission_llm
 from contextlib import asynccontextmanager
 
@@ -18,10 +19,11 @@ async def lifespan(app):
     finally:
         missions.shutdown()
 
-app = FastAPI(title='青屿 ZERO · 本地工作台', version='5.0.0', lifespan=lifespan)
+app = FastAPI(title='青屿 ZERO · 本地工作台', version='4.0.0', lifespan=lifespan)
 app.include_router(router)
 app.include_router(missions_router)
 app.include_router(copilot_router)
+app.include_router(frontier_router)
 
 
 @app.get('/api/v1/health')

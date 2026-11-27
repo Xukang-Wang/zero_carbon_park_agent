@@ -5,7 +5,7 @@ import router from './router'
 
 const app = createApp(App)
 let specialistReady = false
-const workspacePaths = new Set(['/missions', '/management', '/', '/panorama', '/agents', '/scenarios', '/carbon-analysis', '/data-center', '/work-orders'])
+const workspacePaths = new Set(['/missions', '/management', '/', '/panorama', '/frontier', '/agents', '/scenarios', '/carbon-analysis', '/data-center', '/work-orders'])
 router.beforeEach(async to => {
   if (!workspacePaths.has(to.path) && !specialistReady) {
     const [{ default: ElementPlus }] = await Promise.all([import('element-plus'), import('element-plus/dist/index.css')])

@@ -117,6 +117,8 @@ from backend.api.missions import router as missions_router
 app.include_router(missions_router)
 from backend.api.copilot import router as copilot_router
 app.include_router(copilot_router)
+from backend.api.frontier import router as frontier_router
+app.include_router(frontier_router)
 
 
 @app.get("/")

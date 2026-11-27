@@ -200,6 +200,11 @@
         <PanoramaCockpit :day="day" @ask-ai="askAi" />
       </template>
 
+      <!-- ==================== FRONTIER GRID & BESS LAB ==================== -->
+      <template v-else-if="section === 'frontier'">
+        <FrontierLab :day="day" />
+      </template>
+
       <!-- ==================== WORK ORDERS ==================== -->
       <template v-else-if="section === 'work-orders'">
         <WorkOrderBoard :day="day" :alerts="data.alerts" />
@@ -631,6 +636,7 @@ import OperationsChart from '../components/OperationsChart.vue'
 import AgentNetwork from '../components/AgentNetwork.vue'
 import ParkDigitalTwin from '../components/ParkDigitalTwin.vue'
 import PanoramaCockpit from '../components/PanoramaCockpit.vue'
+import FrontierLab from '../components/FrontierLab.vue'
 import WorkOrderBoard from '../components/WorkOrderBoard.vue'
 import AgentBotAvatar from '../components/AgentBotAvatar.vue'
 import AppIcon from '../components/AppIcon.vue'
@@ -647,9 +653,10 @@ const liveEvents = ref([])
 
 let timeTimer, replayTimer, drainTimer = null, streamWatchdog = null, sseSource = null, requestId = 0
 
-const section = computed(() => ({ '/panorama': 'panorama', '/work-orders': 'work-orders', '/agents': 'agents', '/scenarios': 'scenarios', '/carbon-analysis': 'carbon', '/data-center': 'data' })[route.path] || 'overview')
+const section = computed(() => ({ '/panorama': 'panorama', '/frontier': 'frontier', '/work-orders': 'work-orders', '/agents': 'agents', '/scenarios': 'scenarios', '/carbon-analysis': 'carbon', '/data-center': 'data' })[route.path] || 'overview')
 const page = computed(() => ({
   panorama: { code: 'MULTI-DOMAIN PANORAMA', title: '园区全景业务与血缘图谱舱', description: '全链路能碳桑基流、16 节点多跳因果溯源、虚拟电厂资源池与工业水务生化监测。' },
+  frontier: { code: 'FRONTIER GRID · BESS · DEBATE LAB', title: '新型电力系统与 AI 前沿实验室', description: '构网型变流器惯量穿越、智能软开关柔性配网、五维混合储能 + PINN 热电孪生与多智能体对抗博弈仲裁。' },
   'work-orders': { code: 'SOP ACTION BOARD', title: 'AI 辅助运维工单与闭环复核', description: '四阶段状态机闭环追踪，支持 AI 自动预填标准处置 SOP 与版本防冲突校核。' },
   overview: { code: 'DIGITAL TWIN OVERVIEW', title: '园区数字孪生总览', description: '2.5D 七域实时能源脉动、巡航 AI 机器人军团与分时电价光谱联动。' },
   agents: { code: 'AGENT STUDIO · SSE', title: '多智能体协同与反思闭环', description: '七位专业 Agent 机器人 SSE 实时协同，集成 Conformal 共形预测与 Risk→LP-MPC 反思自愈。' },

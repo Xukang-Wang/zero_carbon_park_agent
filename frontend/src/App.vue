@@ -10,19 +10,21 @@
         <b>OS</b>
       </div>
       <nav aria-label="主导航">
-        <p class="nav-section">核心 AI 工作台</p>
-        <router-link
-          v-for="item in primary"
-          :key="item.path"
-          :to="item.path"
-          :aria-label="item.label"
-          :title="item.label"
-          :class="['nav-link', { active: route.path === item.path }]"
-        >
-          <AppIcon :name="item.icon" :size="16" class="nav-svg-icon" />
-          <span>{{ item.label }}</span>
-          <span v-if="item.badge" :class="['nav-count', item.badgeClass]">{{ item.badge }}</span>
-        </router-link>
+        <template v-for="group in navGroups" :key="group.title">
+          <p class="nav-section">{{ group.title }}</p>
+          <router-link
+            v-for="item in group.items"
+            :key="item.path"
+            :to="item.path"
+            :aria-label="item.label"
+            :title="item.label"
+            :class="['nav-link', { active: route.path === item.path }]"
+          >
+            <AppIcon :name="item.icon" :size="16" class="nav-svg-icon" />
+            <span>{{ item.label }}</span>
+            <span v-if="item.badge" :class="['nav-count', item.badgeClass]">{{ item.badge }}</span>
+          </router-link>
+        </template>
         <p class="nav-section">专业扩展模块 {{ localMode ? '· 完整版' : '' }}</p>
         <router-link
           v-for="item in (localMode ? [] : specialist)"
@@ -133,21 +135,27 @@ const tourSteps = [
     narration: '全景透视每一度绿电的去向，支持工业废水 COD 异常 Z-Score 监测、VPP 聚合容量池与多跳因果血缘追溯。',
   },
   {
+    path: '/frontier',
+    event: 'show-frontier',
+    title: '第三幕：电网构网 GFM、混合储能 PINN 与三方 Agent 博弈议事厅',
+    narration: '实时体验弱电网构网惯量穿越、SOP 三馈线电压治理、电芯微短路 PINN 提前预警与多智能体对抗仲裁。',
+  },
+  {
     path: '/agents',
     event: 'run-agents',
-    title: '第三幕：7-Agent 机器人 SSE 协同与 A2A Reflexion 自愈',
+    title: '第四幕：7-Agent 机器人 SSE 协同与 A2A Reflexion 自愈',
     narration: '并发执行共形不确定性预测与三道物理护栏校验；发现启发式缺口时自动触发 LP-MPC 反思闭环重算。',
   },
   {
     path: '/scenarios',
     event: 'run-pareto',
-    title: '第四幕：HiGHS 全局最优帕累托前沿与 AIDC 算电协同',
+    title: '第五幕：HiGHS 全局最优帕累托前沿与 AIDC 算电协同',
     narration: '毫秒级扫描碳影子价格刻画帕累托边界，联合评估智算 Checkpoint 平移、GPU DVFS 降频与液冷余热回收。',
   },
   {
     path: '/carbon-analysis',
     event: 'show-910',
-    title: '第五幕：发改环资〔2025〕910号文核验与 24/7 CFE 热力图',
+    title: '第六幕：发改环资〔2025〕910号文核验与 24/7 CFE 热力图',
     narration: '严格按国家电力等价值折标煤核验单位能耗碳排放，直观对比当量值误算陷阱与 24 小时绿电同步匹配度。',
   },
 ]
@@ -205,17 +213,34 @@ onBeforeUnmount(() => {
   clearInterval(tourTimer)
 })
 
-const primary = [
-  { path: '/', label: '园区数字孪生', icon: 'overview', badge: '2.5D', badgeClass: 'cyan-badge' },
-  { path: '/panorama', label: '全景业务与图谱', icon: 'panorama', badge: 'NEW', badgeClass: 'ai-badge' },
-  { path: '/agents', label: 'Agent 机器人中心', icon: 'agents', badge: '07', badgeClass: '' },
-  { path: '/scenarios', label: 'LP-MPC 与算电沙盘', icon: 'scenarios' },
-  { path: '/carbon-analysis', label: '零碳 910 与 CFE', icon: 'carbon' },
-  { path: '/missions', label: 'AI 协同任务', icon: 'missions', badge: 'AI', badgeClass: 'ai-badge' },
-  { path: '/management', label: 'AgentOps 决策台', icon: 'management' },
-  { path: '/work-orders', label: 'SOP 工单看板', icon: 'orders' },
-  { path: '/data-center', label: '数据与资产台账', icon: 'data' },
+const navGroups = [
+  {
+    title: '态势感知与数字孪生',
+    items: [
+      { path: '/', label: '园区数字孪生', icon: 'overview', badge: '2.5D', badgeClass: 'cyan-badge' },
+      { path: '/panorama', label: '全景业务与图谱', icon: 'panorama', badge: 'KG', badgeClass: 'ai-badge' },
+    ],
+  },
+  {
+    title: '新型电力系统前沿舱',
+    items: [
+      { path: '/frontier', label: '电网·储能·博弈前沿', icon: 'bolt', badge: 'LAB', badgeClass: 'cyan-badge' },
+    ],
+  },
+  {
+    title: 'AI 智能体与零碳治理',
+    items: [
+      { path: '/agents', label: 'Agent 机器人中心', icon: 'agents', badge: '07', badgeClass: '' },
+      { path: '/scenarios', label: 'LP-MPC 与算电沙盘', icon: 'scenarios' },
+      { path: '/carbon-analysis', label: '零碳 910 与 CFE', icon: 'carbon' },
+      { path: '/missions', label: 'AI 协同任务', icon: 'missions', badge: 'AI', badgeClass: 'ai-badge' },
+      { path: '/management', label: 'AgentOps 决策台', icon: 'management' },
+      { path: '/work-orders', label: 'SOP 工单看板', icon: 'orders' },
+      { path: '/data-center', label: '数据与资产台账', icon: 'data' },
+    ],
+  },
 ]
+const primary = navGroups.flatMap(g => g.items)
 const specialist = [
   { path: '/park', label: '综合能源监测', icon: '⌁' },
   { path: '/energy', label: '能源调度', icon: 'ϟ' },
