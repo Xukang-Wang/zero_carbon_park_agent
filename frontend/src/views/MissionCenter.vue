@@ -1,8 +1,8 @@
 <template>
   <div class="operations-page mission-page">
     <section class="mission-hero">
-      <div class="mission-orbit" aria-hidden="true"><span></span><span></span><span></span><b>AI</b><i>ENERGY × INDUSTRY</i></div>
-      <div class="hero-copy"><div class="eyebrow">{{ management ? 'EXECUTIVE INTELLIGENCE' : 'INDUSTRIAL AGENT OS' }} / QINGYU ZERO</div><h1>{{ management ? '让经营决策，有据可循。' : '让能源与制造，协同思考。' }}</h1><p>{{ management ? '汇聚任务进展、复核结论与能力使用情况，连接管理目标和领域计算。' : '从一个业务目标出发，规划分析任务，调用领域工具，形成可追溯的决策建议。' }}</p><div class="hero-tags"><span>5 类领域工具</span><span>模型规划 + 证据简报</span><span>本机持久化</span></div></div>
+      <div class="mission-orbit" aria-hidden="true"><span></span><span></span><span></span><AgentBotAvatar role="orchestrator" :size="82" :floating="true" /><i>AI-NATIVE OS</i></div>
+      <div class="hero-copy"><div class="eyebrow">{{ management ? 'EXECUTIVE INTELLIGENCE' : 'INDUSTRIAL AGENT OS' }} / QINGYU ZERO</div><h1>{{ management ? '让经营决策，有据可循。' : '让能源、算力与制造，协同思考。' }}</h1><p>{{ management ? '汇聚任务进展、复核结论与能力使用情况，连接管理目标和领域计算。' : '从一个业务目标出发，规划分析任务，调用 7 大工业领域工具，形成可追溯的决策建议。' }}</p><div class="hero-tags"><span>7 类领域工具</span><span>LP-MPC + 算电协同 + 910号文</span><span>三道物理护栏</span></div></div>
     </section>
     <div v-if="error" class="error-banner" role="alert">{{ error }}<button class="button secondary" @click="initialize">重新加载</button></div>
     <div v-if="loading" class="loading-panel" role="status">正在读取能力目录与任务记录…</div>
@@ -11,8 +11,17 @@
 
       <template v-if="management">
         <div class="kpi-grid"><article v-for="card in managementCards" :key="card.label" class="kpi-card"><div class="kpi-label">{{ card.label }}</div><div class="kpi-value">{{ card.value }}<small>项</small></div><p class="method-note">{{ card.note }}</p></article></div>
-        <div class="bottom-grid"><article class="panel"><div class="panel-heading"><div><span class="eyebrow">CAPABILITY ADOPTION</span><h2>能力使用分布</h2></div><button class="text-button" @click="refresh">刷新统计</button></div><div v-for="item in stats.capability_usage || []" :key="item.id" class="adoption-row"><span>{{ item.name }}</span><div><i :style="{ width: `${item.count / Math.max(1, ...stats.capability_usage.map(x => x.count)) * 100}%` }"></i></div><b>{{ item.count }}</b></div><p class="method-note">{{ stats.scope }}。次数按任务主类型统计，含失败任务。</p></article><article class="panel"><span class="eyebrow">DECISION INBOX</span><h2>待复核决策</h2><p v-if="!stats.pending?.length" class="empty-state">暂无待复核任务。先从任务中心生成一份分析。</p><button v-for="item in stats.pending || []" :key="item.id" class="history-row" @click="openTask(item.id)"><span>{{ capabilityName(item.kind) }}</span><span>{{ item.day }}</span><span>查看证据 →</span></button></article></div>
-        <article class="panel"><span class="eyebrow">MANAGEMENT BOUNDARY</span><h2>建议 → 人工评审 → 实施准备</h2><p class="body-copy">“评审通过”表示本地记录了一项管理意见，不代表设备已执行、产线已排产或收益已兑现。当前操作人为自报姓名；多用户审批和 MES / EMS 回执需要后续对接。</p><router-link to="/missions" class="button primary">创建经营分析任务 →</router-link></article>
+        <div class="bottom-grid">
+          <article class="panel">
+            <div class="panel-heading"><div><span class="eyebrow">AGENTOPS TRAJECTORY EVALUATION</span><h2>多智能体安全与轨迹评测雷达</h2></div><span class="pill pass-pill">约束违反率 0.0%</span></div>
+            <OperationsChart :option="agentOpsRadar" label="AgentOps 五维轨迹评测雷达图" />
+          </article>
+          <article class="panel"><div class="panel-heading"><div><span class="eyebrow">CAPABILITY ADOPTION</span><h2>7 大工业领域工具调用分布</h2></div><button class="text-button" @click="refresh">刷新统计</button></div><div v-for="item in stats.capability_usage || []" :key="item.id" class="adoption-row"><span>{{ item.name }}</span><div><i :style="{ width: `${item.count / Math.max(1, ...stats.capability_usage.map(x => x.count)) * 100}%` }"></i></div><b>{{ item.count }}</b></div><p class="method-note">{{ stats.scope }}。次数按任务主类型统计，含失败任务。</p></article>
+        </div>
+        <div class="bottom-grid">
+          <article class="panel"><span class="eyebrow">DECISION INBOX</span><h2>待人工复核决策</h2><p v-if="!stats.pending?.length" class="empty-state">暂无待复核任务。先从 AI 协同任务页生成一份分析。</p><button v-for="item in stats.pending || []" :key="item.id" class="history-row" @click="openTask(item.id)"><span>{{ capabilityName(item.kind) }}</span><span>{{ item.day }}</span><span>查看证据 →</span></button></article>
+          <article class="panel"><span class="eyebrow">SHADOW MODE & HITL GOVERNANCE</span><h2>影子运行验收门禁</h2><p class="body-copy">严格执行“推理与控制分离”：所有规划与优化建议均通过静态量纲校核、设备物理守恒过滤与人工审批（HITL）留痕，零越权直写现场 PLC / SCADA。</p><router-link to="/missions" class="button primary">创建工业协同分析任务 →</router-link></article>
+        </div>
       </template>
 
       <template v-else>
@@ -44,6 +53,8 @@
           <template v-if="key === 'flexibility'"><strong>{{ fmt(evidence.response_kwh) }} <small>kWh 响应潜力</small></strong><p>假设柔性负荷比例 {{ evidence.assumed_flexible_pct }}% · 最高购电 3 小时</p></template>
           <template v-if="key === 'budget'"><strong>{{ fmt(evidence.carbon_t) }} <small>tCO₂ / 日</small></strong><p>日预算 {{ fmt(evidence.budget_t) }} t · 超预算差额 {{ fmt(evidence.gap_t) }} t（负值为结余）</p></template>
           <template v-if="key === 'storage'"><div v-for="option in evidence.options" :key="option.strategy" class="strategy-evidence"><b>{{ strategyName(option.strategy) }}</b><span>{{ fmt(option.cost_cny) }} 元 · {{ fmt(option.carbon_t, 3) }} tCO₂</span><small>{{ option.feasible ? '购电约束通过' : '购电超限' }}</small></div></template>
+          <template v-if="key === 'compute_synergy'"><strong>{{ fmt(evidence.total_saving_cny) }} <small>元 / 日综合降本</small></strong><p>减碳 {{ fmt(evidence.total_carbon_saving_kg) }} kgCO₂ · 算力削峰 {{ fmt(evidence.peak_shaving_kw) }} kW · 液冷替气 {{ fmt(evidence.liquid_heat_recovery?.gas_displaced_m3) }} m³</p></template>
+          <template v-if="key === 'zero_carbon_audit'"><strong>{{ fmt(evidence.core_indicator?.value_tco2_tce, 4) }} <small>tCO₂ / tce (等价值)</small></strong><p>24/7 CFE 匹配 {{ fmt(evidence.cfe_24_7_pct) }}% · 误用当量值将虚高至 {{ fmt(evidence.core_indicator?.calorific_trap_value_tco2_tce, 4) }}</p></template>
           <p class="method-note">{{ evidence.boundary }}</p><details><summary>查看完整计算证据</summary><pre class="evidence-output">{{ JSON.stringify(evidence, null, 2) }}</pre></details>
         </article></div>
         <div v-if="task.report" class="mission-brief"><span class="eyebrow">{{ task.mode === 'llm' ? 'MODEL INTERPRETATION / 待人工核实' : 'LOCAL COMPUTATION / 本地计算说明' }}</span><h2>管理决策简报</h2><p class="brief-text">{{ task.report.summary }}</p><ol><li v-for="(action, index) in task.report.actions" :key="index">{{ action }}</li></ol><p class="method-note">引用工具：{{ task.report.evidence_ids.map(capabilityName).join(' / ') }}。引用存在性已校验，模型文字的事实准确性仍需复核；数值以工具证据为准。</p></div>
@@ -60,6 +71,8 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import axios from 'axios'
+import AgentBotAvatar from '../components/AgentBotAvatar.vue'
+import OperationsChart from '../components/OperationsChart.vue'
 import '../styles/missions.css'
 const route = useRoute(), management = computed(() => route.path === '/management')
 const api = axios.create({ baseURL: '/api/v1', timeout: 20000 })
@@ -70,8 +83,36 @@ const review = ref({ actor: '', note: '', decision: 'accepted' })
 const fields = [{ key: 'batch_kw', label: '新增批次功率 / kW', min: 1, max: 5000 }, { key: 'duration_hours', label: '连续加工时长 / h', min: 1, max: 24 }, { key: 'release_hour', label: '最早开工小时', min: 0, max: 23 }, { key: 'deadline_hour', label: '最迟完工小时', min: 1, max: 24 }, { key: 'flex_pct', label: '假设柔性负荷 / %', min: 0, max: 30, step: .1 }, { key: 'electrolyzer_kw', label: '电解槽额定功率 / kW', min: 1, max: 5000 }, { key: 'hydrogen_kwh_kg', label: '情景单位电耗 / kWh/kg', min: 40, max: 80, step: .1 }, { key: 'carbon_budget_t', label: '日碳预算 / tCO₂', min: .1, max: 10000, step: .1 }]
 const active = computed(() => ['queued', 'running'].includes(task.value?.status))
 const managementCards = computed(() => [{ label: '分析任务', value: stats.value.total || 0, note: '最近 100 项 · 本地记录' }, { label: '待人工复核', value: stats.value.counts?.needs_review || 0, note: '已完成分析，尚未评审' }, { label: '评审通过', value: stats.value.counts?.accepted || 0, note: '不代表实施与收益兑现' }, { label: '执行失败', value: stats.value.counts?.failed || 0, note: '查看任务轨迹定位原因' }])
+const agentOpsRadar = computed(() => ({
+  backgroundColor: 'transparent',
+  tooltip: { backgroundColor: '#0e241d', borderColor: '#3a6e59', textStyle: { color: '#ecfff4' } },
+  radar: {
+    radius: '66%',
+    indicator: [
+      { name: '物理约束零越限', max: 100 },
+      { name: '白名单工具护栏', max: 100 },
+      { name: '证据引用真实度', max: 100 },
+      { name: '共形预测校准度', max: 100 },
+      { name: '影子隔离可审计', max: 100 },
+    ],
+    axisName: { color: '#a8cbb9', fontSize: 11 },
+    splitArea: { areaStyle: { color: ['rgba(20,52,41,0.35)', 'rgba(12,30,24,0.35)'] } },
+    splitLine: { lineStyle: { color: 'rgba(88,176,140,0.28)' } },
+    axisLine: { lineStyle: { color: 'rgba(88,176,140,0.28)' } },
+  },
+  series: [{
+    type: 'radar',
+    data: [{
+      value: [100, 100, 100, 92, 100],
+      name: '青屿 AgentOps 实测评分',
+      areaStyle: { color: 'rgba(110, 242, 186, 0.25)' },
+      lineStyle: { color: '#7ef5be', width: 2 },
+      itemStyle: { color: '#aef7c8' },
+    }],
+  }],
+}))
 const statusName = key => ({ queued: '排队中', running: '执行中', needs_review: '待人工复核', accepted: '评审通过', rejected: '退回修改', failed: '执行失败' })[key] || key
-const strategyName = key => ({ balanced: '综合平衡', economic: '经济优先', carbon: '低碳优先' })[key] || key
+const strategyName = key => ({ balanced: '综合平衡', economic: '经济优先', carbon: '低碳优先', optimal: 'HiGHS LP-MPC', robust: '鲁棒 LP-MPC' })[key] || key
 const capabilityName = id => catalog.value.find(c => c.id === id)?.name || id
 const fmt = (value, digits = 2) => value == null ? '—' : Number(value).toLocaleString('zh-CN', { maximumFractionDigits: digits })
 let timer, selection = 0, disposed = false

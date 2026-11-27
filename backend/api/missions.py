@@ -25,7 +25,7 @@ class Parameters(BaseModel):
 
 
 class MissionRequest(BaseModel):
-    kind: Literal['production', 'flexibility', 'hydrogen', 'storage', 'budget']
+    kind: Literal['production', 'flexibility', 'hydrogen', 'storage', 'compute_synergy', 'zero_carbon_audit', 'budget']
     brief: constr(strip_whitespace=True, min_length=2, max_length=2000)
     day: Optional[str] = None
     mode: Literal['local', 'llm'] = 'local'

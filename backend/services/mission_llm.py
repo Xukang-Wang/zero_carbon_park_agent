@@ -29,7 +29,7 @@ def public_config():
             'destination': host or '配置无效', 'protocol': 'chat-completions-json'}
 
 
-def ask(system, payload):
+def ask(system, payload, timeout=60, connect_timeout=10):
     config = settings()
     if not public_config()['configured']:
         raise ValueError('模型尚未配置，请配置 .env 或选择本地规则模式')
@@ -37,7 +37,7 @@ def ask(system, payload):
     if parsed.scheme not in ('http', 'https') or not parsed.hostname or parsed.username or parsed.password:
         raise ValueError('模型地址配置无效')
     try:
-        with httpx.Client(timeout=httpx.Timeout(60, connect=10), follow_redirects=False, trust_env=False) as client:
+        with httpx.Client(timeout=httpx.Timeout(timeout, connect=connect_timeout), follow_redirects=False, trust_env=False) as client:
             response = client.post(config['url'].rstrip('/') + '/chat/completions',
                 headers={'Authorization': 'Bearer ' + (config['key'] or 'local')},
                 json={'model': config['model'], 'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': json.dumps(payload, ensure_ascii=False)}],

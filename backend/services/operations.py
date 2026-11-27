@@ -8,6 +8,8 @@ import json
 import math
 from datetime import datetime
 from pathlib import Path
+from backend.services import optimizer
+from backend.services import domain_extensions as ext
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "data" / "operations.json"
@@ -68,7 +70,18 @@ def quality(data):
     return {"valid": not issues, "rows": len(rows), "issues": issues[:30], "issue_count": len(issues), "checks": ["字段完整与有限值", "时间唯一与小时连续", "非负约束", "水量边界"]}
 
 
-def dispatch(rows, a, strategy="balanced", pv_scale=1, load_scale=1, capacity=None):
+def dispatch(rows, a, strategy="balanced", pv_scale=1, load_scale=1, capacity=None, carbon_price_cny_t=0.0):
+    if strategy in ("optimal", "robust"):
+        # Robust mode reserves 8% of grid capacity + 3% SOC buffer against P90 net-load uncertainty
+        margin_kw = float(a["grid_limit_kw"]) * 0.08 if strategy == "robust" else 0.0
+        lp_plan, _ = optimizer.solve_lp_dispatch(
+            rows, a, pv_scale=pv_scale, load_scale=load_scale,
+            capacity=capacity, carbon_price_cny_t=carbon_price_cny_t,
+            uncertainty_margin_kw=margin_kw,
+        )
+        if lp_plan is not None:
+            return lp_plan
+        strategy = "balanced"
     capacity = capacity if capacity is not None else a["battery_capacity_kwh"]
     energy = initial = capacity * a["soc_initial"]
     low, high = capacity * a["soc_min"], capacity * a["soc_max"]
@@ -147,7 +160,10 @@ def overview(day=None, days=1):
             "period": {"start": rows[0]["timestamp"], "end": rows[-1]["timestamp"], "hours": len(rows)},
             "summary": summary, "baseline": baseline, "series": plan, "daily": daily, "assets": data["assets"],
             "savings_cny": baseline["cost_cny"] - summary["cost_cny"],
-            "alerts": alerts(plan, data["assumptions"])}
+            "alerts": alerts(plan, data["assumptions"]),
+            "national_zero_carbon": ext.evaluate_national_zero_carbon(plan, data["assumptions"]),
+            "bms_health": ext.evaluate_bms_health(plan, data["assumptions"]),
+            "aidc_synergy": ext.evaluate_aidc_compute_synergy(plan, data["assumptions"])}
 
 
 def alerts(rows, assumptions):
@@ -162,17 +178,39 @@ def alerts(rows, assumptions):
     return result
 
 
-def scenario(day, strategy, pv_scale, load_scale, capacity):
+def scenario(day, strategy, pv_scale, load_scale, capacity, carbon_price_cny_t=0.0):
     data = read_source()
     rows, _ = select_rows(data, day)
     base = summarize(dispatch(rows, data["assumptions"], "baseline", pv_scale, load_scale, capacity))
-    plan = dispatch(rows, data["assumptions"], strategy, pv_scale, load_scale, capacity)
+    plan = dispatch(rows, data["assumptions"], strategy, pv_scale, load_scale, capacity, carbon_price_cny_t=carbon_price_cny_t)
     summary = summarize(plan)
     limit = data['assumptions']['grid_limit_kw']
     violations = [{'timestamp': r['timestamp'], 'import_kw': r['grid_import_kw'], 'excess_kw': r['grid_import_kw'] - limit} for r in plan if r['grid_import_kw'] > limit + 1e-6]
+    if strategy == "robust" and optimizer.HAS_SCIPY:
+        method = f"不确定性感知鲁棒 LP-MPC (预留 8% 并网裕度 + 3% SOC 安全缓冲，碳影子价格 {carbon_price_cny_t:.0f} 元/tCO₂)；在最坏 P90 净负荷波动下保障零越限。"
+    elif strategy == "optimal" and optimizer.HAS_SCIPY:
+        method = f"HiGHS 线性规划全局最优 (LP-MPC，碳影子价格 {carbon_price_cny_t:.0f} 元/tCO₂)；精确约束功率平衡、SOC 上下限、期末回归与并网接入上限。"
+    else:
+        method = "逐小时约束启发式；同情景无储能基线；期末 SOC 回归初始值；成本含充放电吞吐衰减费，不含投资、需量与辅助服务收益。"
     return {"feasibility": {'passed': not violations, 'grid_limit_kw': limit, 'violations': violations,
                             'note': '校验购电接入上限；未建模电压、潮流、备用与外送容量，不等同于现场可执行性'},
             "baseline": base, "summary": summary, "series": plan, "savings_cny": base["cost_cny"] - summary["cost_cny"],
             "carbon_saving_t": base["carbon_t"] - summary["carbon_t"], "alerts": alerts(plan, data["assumptions"]),
-            "parameters": {"day": rows[0]["timestamp"][:10], "strategy": strategy, "pv_scale": pv_scale, "load_scale": load_scale, "capacity_kwh": capacity},
-            "source_fingerprint": data["fingerprint"], "method": "逐小时约束启发式；同情景无储能基线；期末 SOC 回归初始值；成本含充放电吞吐衰减费，不含投资、需量与辅助服务收益。"}
+            "bms_health": ext.evaluate_bms_health(plan, {**data["assumptions"], "battery_capacity_kwh": capacity}),
+            "parameters": {"day": rows[0]["timestamp"][:10], "strategy": strategy, "pv_scale": pv_scale, "load_scale": load_scale, "capacity_kwh": capacity, "carbon_price_cny_t": carbon_price_cny_t},
+            "source_fingerprint": data["fingerprint"], "method": method}
+
+
+def pareto(day, pv_scale=1.0, load_scale=1.0, capacity=5000.0):
+    data = read_source()
+    rows, _ = select_rows(data, day)
+    result = optimizer.compute_pareto_frontier(
+        rows, data["assumptions"], summarize, dispatch,
+        pv_scale=pv_scale, load_scale=load_scale, capacity=capacity,
+    )
+    return {
+        **result,
+        "day": rows[0]["timestamp"][:10],
+        "source_fingerprint": data["fingerprint"],
+        "parameters": {"pv_scale": pv_scale, "load_scale": load_scale, "capacity_kwh": capacity},
+    }

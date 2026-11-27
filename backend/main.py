@@ -52,9 +52,12 @@ async def lifespan(app: FastAPI):
     print(f"  ReDoc:    http://localhost:{API_PORT}/redoc")
     print("=" * 60 + "\n")
 
-    yield
-
-    print("\nzero_carbon_park_agent 已关闭")
+    try:
+        yield
+    finally:
+        from backend.services.missions import shutdown as shutdown_missions
+        shutdown_missions()
+        print("\nzero_carbon_park_agent 已关闭")
 
 
 # 创建 FastAPI 应用
@@ -112,6 +115,8 @@ from backend.api.operations import router as operations_router
 app.include_router(operations_router)
 from backend.api.missions import router as missions_router
 app.include_router(missions_router)
+from backend.api.copilot import router as copilot_router
+app.include_router(copilot_router)
 
 
 @app.get("/")

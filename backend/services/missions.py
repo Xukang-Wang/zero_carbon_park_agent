@@ -1,4 +1,5 @@
 """Bounded planner -> analytical tools -> grounded brief -> human review workflow."""
+import atexit
 import json
 import sqlite3
 import uuid
@@ -6,13 +7,40 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from threading import BoundedSemaphore
+from threading import BoundedSemaphore, Lock
 from backend.services import operations as op, mission_llm as llm
 from backend.services.mission_tools import CATALOG, BY_ID, calculate
 
 DB = Path(__file__).resolve().parents[2] / 'data' / 'missions.db'
-POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix='mission')
+POOL = None
+_POOL_LOCK = Lock()
 SLOTS = BoundedSemaphore(4)
+
+
+def _get_pool():
+    """Lazily initialize worker pool so importing this module never spawns hanging threads."""
+    global POOL
+    if POOL is None:
+        with _POOL_LOCK:
+            if POOL is None:
+                POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix='mission')
+    return POOL
+
+
+def shutdown():
+    """Non-blocking clean shutdown of background mission workers on app/process exit."""
+    global POOL
+    with _POOL_LOCK:
+        pool = POOL
+        POOL = None
+    if pool is not None and hasattr(pool, 'shutdown'):
+        try:
+            pool.shutdown(wait=False, cancel_futures=True)
+        except TypeError:
+            pool.shutdown(wait=False)
+
+
+atexit.register(shutdown)
 
 
 def now():
@@ -137,7 +165,7 @@ def submit(body):
                 run(task, source, rows)
             finally:
                 SLOTS.release()
-        POOL.submit(work)
+        (POOL if POOL is not None else _get_pool()).submit(work)
     except Exception:
         SLOTS.release()
         task.update(status='failed', error='工作线程启动失败，请重新提交', updated_at=now())
