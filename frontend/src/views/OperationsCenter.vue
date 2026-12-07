@@ -47,72 +47,8 @@
 
       <!-- ==================== OVERVIEW ==================== -->
       <template v-if="section === 'overview'">
-        <!-- AI-Native Agent Squad Command Strip -->
-        <section class="ai-squad-banner" aria-label="多智能体 AI 机器人协同矩阵">
-          <div class="ai-commander">
-            <AgentBotAvatar role="orchestrator" :state="timePlaying ? 'running' : 'idle'" :size="58" />
-            <div class="commander-meta">
-              <div class="commander-top">
-                <span class="ai-live-tag"><i class="live-dot"></i> AI-NATIVE ORCHESTRATOR</span>
-                <!-- Animated Neural Signal Waveform -->
-                <svg class="neural-wave" viewBox="0 0 120 24" aria-hidden="true">
-                  <path d="M0,12 L16,12 L22,4 L28,20 L34,8 L40,15 L48,12 L68,12 L74,3 L80,21 L86,9 L92,14 L100,12 L120,12" fill="none" stroke="#76f5be" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="wave-line" />
-                </svg>
-              </div>
-              <h3>青屿多智能体神经中枢</h3>
-              <p>7 位专业 AI 机器人协同守护 · 点击任意机器人实时对话诊断</p>
-            </div>
-          </div>
-
-          <div class="bot-squad-grid">
-            <button v-for="bot in squadBots" :key="bot.id" class="squad-bot-chip" @click="askAi(bot.prompt)">
-              <AgentBotAvatar :role="bot.role" :state="timePlaying ? 'running' : 'idle'" :size="36" :floating="false" />
-              <div>
-                <b>{{ bot.name }}</b>
-                <span>{{ bot.metric }}</span>
-              </div>
-            </button>
-          </div>
-        </section>
-
-        <!-- 4-Domain Business Architecture Quick-Navigation Strip -->
-        <section class="domain-arch-grid" aria-label="零碳园区四大核心业务域">
-          <router-link v-for="dom in domainPillars" :key="dom.code" :to="dom.route" :class="['domain-arch-card', dom.tone]">
-            <div class="dac-head">
-              <span class="dac-code">{{ dom.code }}</span>
-              <span class="dac-arrow">进入模块 ↗</span>
-            </div>
-            <h3>{{ dom.title }}</h3>
-            <p>{{ dom.desc }}</p>
-            <div class="dac-foot">{{ dom.kpi }}</div>
-          </router-link>
-        </section>
-
-        <!-- Visual-First KPI Cards with SVG Icon Badges & Gradient Sparklines -->
-        <div class="kpi-grid">
-          <article v-for="(card, ci) in cards" :key="card.title" class="kpi-card">
-            <div class="kpi-label">
-              <span>{{ card.title }}</span>
-              <span class="kpi-icon-badge" :class="card.tone"><AppIcon :name="card.iconName" :size="16" /></span>
-            </div>
-            <div class="kpi-value">{{ card.value }}<small>{{ card.unit }}</small></div>
-            <div class="kpi-foot">
-              <span class="kpi-chip-note">{{ card.note }}</span>
-              <svg viewBox="0 0 100 30" class="spark-svg">
-                <defs>
-                  <linearGradient :id="`sp-${ci}`" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#88f5b8" stop-opacity="0.38" />
-                    <stop offset="100%" stop-color="#88f5b8" stop-opacity="0" />
-                  </linearGradient>
-                </defs>
-                <polygon :points="`0,30 ${card.spark} 100,30`" :fill="`url(#sp-${ci})`" />
-                <polyline :points="card.spark" fill="none" stroke="#88f5b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </div>
-          </article>
-        </div>
-
-        <div class="overview-grid">
+        <!-- TOP HERO: 2.5D Digital Twin + Telemetry Gauges Right Below Title -->
+        <div class="overview-grid hero-twin-top">
           <article class="panel energy-panel">
             <div class="panel-heading">
               <div>
@@ -198,9 +134,73 @@
               <div><h3>{{ alert.title }}</h3><p>{{ alert.detail }}</p><small>{{ alert.owner }}</small></div>
             </div>
             <router-link to="/agents" class="insight-link">启动多 Agent 机器人 SSE 协同 <span>↗</span></router-link>
-            <router-link to="/scenarios" class="insight-link">进入 LP-MPC 与算电沙盘 <span>↗</span></router-link>
+            <router-link to="/scenarios" class="insight-link">进入运筹与算电沙盘 <span>↗</span></router-link>
           </article>
         </div>
+
+        <!-- Visual-First KPI Cards with SVG Icon Badges & Gradient Sparklines -->
+        <div class="kpi-grid">
+          <article v-for="(card, ci) in cards" :key="card.title" class="kpi-card">
+            <div class="kpi-label">
+              <span>{{ card.title }}</span>
+              <span class="kpi-icon-badge" :class="card.tone"><AppIcon :name="card.iconName" :size="16" /></span>
+            </div>
+            <div class="kpi-value">{{ card.value }}<small>{{ card.unit }}</small></div>
+            <div class="kpi-foot">
+              <span class="kpi-chip-note">{{ card.note }}</span>
+              <svg viewBox="0 0 100 30" class="spark-svg">
+                <defs>
+                  <linearGradient :id="`sp-${ci}`" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#88f5b8" stop-opacity="0.38" />
+                    <stop offset="100%" stop-color="#88f5b8" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+                <polygon :points="`0,30 ${card.spark} 100,30`" :fill="`url(#sp-${ci})`" />
+                <polyline :points="card.spark" fill="none" stroke="#88f5b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+          </article>
+        </div>
+
+        <!-- 4-Domain Business Architecture Quick-Navigation Strip -->
+        <section class="domain-arch-grid" aria-label="零碳园区四大核心业务域">
+          <router-link v-for="dom in domainPillars" :key="dom.code" :to="dom.route" :class="['domain-arch-card', dom.tone]">
+            <div class="dac-head">
+              <span class="dac-code">{{ dom.code }}</span>
+              <span class="dac-arrow">进入模块 ↗</span>
+            </div>
+            <h3>{{ dom.title }}</h3>
+            <p>{{ dom.desc }}</p>
+            <div class="dac-foot">{{ dom.kpi }}</div>
+          </router-link>
+        </section>
+
+        <!-- AI-Native Agent Squad Command Strip -->
+        <section class="ai-squad-banner" aria-label="多智能体 AI 机器人协同矩阵">
+          <div class="ai-commander">
+            <AgentBotAvatar role="orchestrator" :state="timePlaying ? 'running' : 'idle'" :size="58" />
+            <div class="commander-meta">
+              <div class="commander-top">
+                <span class="ai-live-tag"><i class="live-dot"></i> AI-NATIVE ORCHESTRATOR</span>
+                <svg class="neural-wave" viewBox="0 0 120 24" aria-hidden="true">
+                  <path d="M0,12 L16,12 L22,4 L28,20 L34,8 L40,15 L48,12 L68,12 L74,3 L80,21 L86,9 L92,14 L100,12 L120,12" fill="none" stroke="#76f5be" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="wave-line" />
+                </svg>
+              </div>
+              <h3>青屿多智能体神经中枢</h3>
+              <p>7 位专业 AI 机器人协同守护 · 点击任意机器人实时对话诊断</p>
+            </div>
+          </div>
+
+          <div class="bot-squad-grid">
+            <button v-for="bot in squadBots" :key="bot.id" class="squad-bot-chip" @click="askAi(bot.prompt)">
+              <AgentBotAvatar :role="bot.role" :state="timePlaying ? 'running' : 'idle'" :size="36" :floating="false" />
+              <div>
+                <b>{{ bot.name }}</b>
+                <span>{{ bot.metric }}</span>
+              </div>
+            </button>
+          </div>
+        </section>
 
         <div class="bottom-grid">
           <article class="panel">
@@ -230,8 +230,12 @@
         <PanoramaCockpit :day="day" @ask-ai="askAi" />
       </template>
 
-      <!-- ==================== FORECAST & SIGNAL DIAGNOSTICS ==================== -->
+      <!-- ==================== FORECAST & SIGNAL DIAGNOSTICS (+ DATA HUB SUB-TABS) ==================== -->
       <template v-else-if="section === 'forecast'">
+        <div class="subtab-bar" role="tablist">
+          <router-link to="/forecast-lab" class="subtab-btn active">概率预测与设备信号诊断</router-link>
+          <router-link to="/data-center" class="subtab-btn">90 天物理数据底座与资产台账</router-link>
+        </div>
         <ForecastDiagnosticsLab :day="day" />
       </template>
 
@@ -250,18 +254,33 @@
         <FrontierLab :day="day" />
       </template>
 
-      <!-- ==================== CLOSED-LOOP GOVERNANCE & AGENTOPS ==================== -->
+      <!-- ==================== CLOSED-LOOP GOVERNANCE & AGENTOPS (+ AI OPS SUB-TABS) ==================== -->
       <template v-else-if="section === 'closed-loop'">
+        <div class="subtab-bar" role="tablist">
+          <router-link to="/closed-loop" class="subtab-btn active">闭环工单与 AgentOps 评测</router-link>
+          <router-link to="/agents" class="subtab-btn">7-Agent SSE 协同与反思自愈</router-link>
+          <router-link to="/missions" class="subtab-btn">AI 协同任务中心</router-link>
+        </div>
         <ClosedLoopGovernance :day="day" :alerts="data.alerts" />
       </template>
 
       <!-- ==================== WORK ORDERS ==================== -->
       <template v-else-if="section === 'work-orders'">
+        <div class="subtab-bar" role="tablist">
+          <router-link to="/closed-loop" class="subtab-btn">闭环工单与 AgentOps 评测</router-link>
+          <router-link to="/agents" class="subtab-btn">7-Agent SSE 协同与反思自愈</router-link>
+          <router-link to="/missions" class="subtab-btn">AI 协同任务中心</router-link>
+        </div>
         <WorkOrderBoard :day="day" :alerts="data.alerts" />
       </template>
 
       <!-- ==================== AGENT STUDIO ==================== -->
       <template v-else-if="section === 'agents'">
+        <div class="subtab-bar" role="tablist">
+          <router-link to="/closed-loop" class="subtab-btn">闭环工单与 AgentOps 评测</router-link>
+          <router-link to="/agents" class="subtab-btn active">7-Agent SSE 协同与反思自愈</router-link>
+          <router-link to="/missions" class="subtab-btn">AI 协同任务中心</router-link>
+        </div>
         <div class="agent-toolbar">
           <div>
             <span class="pill">DAG 依赖 + SSE 流式推送</span>
@@ -629,6 +648,10 @@
 
       <!-- ==================== DATA CENTER ==================== -->
       <template v-else>
+        <div class="subtab-bar" role="tablist">
+          <router-link to="/forecast-lab" class="subtab-btn">概率预测与设备信号诊断</router-link>
+          <router-link to="/data-center" class="subtab-btn active">90 天物理数据底座与资产台账</router-link>
+        </div>
         <div class="data-summary">
           <article class="panel">
             <span class="eyebrow">UNIFIED SQLITE WAL FOUNDATION</span>

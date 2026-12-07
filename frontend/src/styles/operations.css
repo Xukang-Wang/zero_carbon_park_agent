@@ -1019,3 +1019,65 @@ select:hover { border-color: rgba(126, 240, 190, 0.65); }
 @media (max-width: 680px) {
   .domain-arch-grid { grid-template-columns: 1fr; }
 }
+
+
+/* ==================== COMPACT SINGLE-LINE 8-ITEM SIDEBAR & SUB-TABS ==================== */
+.app-shell {
+  grid-template-columns: 256px minmax(0, 1fr) !important;
+}
+.app-sidebar {
+  width: 256px !important;
+}
+.app-sidebar .nav-link {
+  display: flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+  padding: 9px 11px !important;
+  font-size: 13.8px !important;
+  white-space: nowrap !important;
+}
+.app-sidebar .nav-text {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app-sidebar .nav-count {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+.hero-twin-top {
+  margin-bottom: 18px !important;
+}
+.subtab-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 6px;
+  border-radius: 14px;
+  background: rgba(10, 29, 25, 0.72);
+  border: 1px solid rgba(118, 245, 190, 0.18);
+}
+.subtab-btn {
+  padding: 8px 16px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #9ec4b7;
+  text-decoration: none;
+  transition: all 0.18s ease;
+}
+.subtab-btn:hover {
+  color: #e9fff5;
+  background: rgba(118, 245, 190, 0.08);
+}
+.subtab-btn.active {
+  color: #052019;
+  background: linear-gradient(135deg, #74f5bc, #5ee0f5);
+  box-shadow: 0 0 14px rgba(110, 245, 190, 0.28);
+}
+@media (max-width: 1020px) {
+  .app-shell { grid-template-columns: 1fr !important; }
+  .app-sidebar { width: 100% !important; }
+}

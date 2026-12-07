@@ -154,7 +154,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .cl-ribbon {
   position: fixed;
-  left: 262px;
+  left: 274px;
   right: 185px;
   bottom: 16px;
   z-index: 45;

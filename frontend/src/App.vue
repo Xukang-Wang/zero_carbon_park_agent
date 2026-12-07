@@ -18,10 +18,10 @@
             :to="item.path"
             :aria-label="item.label"
             :title="item.label"
-            :class="['nav-link', { active: route.path === item.path }]"
+            :class="['nav-link', { active: isNavActive(item) }]"
           >
             <AppIcon :name="item.icon" :size="16" class="nav-svg-icon" />
-            <span>{{ item.label }}</span>
+            <span class="nav-text">{{ item.label }}</span>
             <span v-if="item.badge" :class="['nav-count', item.badgeClass]">{{ item.badge }}</span>
           </router-link>
         </template>
@@ -231,37 +231,38 @@ const navGroups = [
   {
     title: '能源侧 · 源网荷储',
     items: [
-      { path: '/', label: '园区综合数字孪生', icon: 'overview', badge: '2.5D', badgeClass: 'cyan-badge' },
-      { path: '/panorama', label: '全景能流与 DC-OPF', icon: 'panorama', badge: 'OPF', badgeClass: 'ai-badge' },
-      { path: '/frontier', label: '构网·储能·博弈前沿', icon: 'bolt', badge: 'LAB', badgeClass: '' },
+      { path: '/', label: '园区数字孪生', icon: 'overview', badge: '2.5D', badgeClass: 'cyan-badge' },
+      { path: '/panorama', label: '能流与直流潮流', icon: 'panorama', badge: 'OPF', badgeClass: 'ai-badge' },
+      { path: '/frontier', label: '构网与储能前沿', icon: 'bolt', badge: 'LAB', badgeClass: '' },
     ],
   },
   {
     title: '碳管理侧 · 零碳直连',
     items: [
-      { path: '/direct-green', label: '绿电直连与 910/CBAM', icon: 'carbon', badge: '650', badgeClass: 'ai-badge' },
-      { path: '/scenarios', label: 'MILP·CVaR 与算电沙盘', icon: 'scenarios', badge: 'OR', badgeClass: '' },
+      { path: '/direct-green', label: '绿电直连与零碳', icon: 'carbon', badge: '650', badgeClass: 'ai-badge' },
+      { path: '/scenarios', label: '运筹与算电沙盘', icon: 'scenarios', badge: 'OR', badgeClass: '' },
     ],
   },
   {
-    title: '资产与市场侧 · 预测金融',
+    title: '资产市场侧 · 数据金融',
     items: [
-      { path: '/forecast-lab', label: '概率预测与设备诊断', icon: 'cpu', badge: 'CQR', badgeClass: 'cyan-badge' },
-      { path: '/market-finance', label: '现货交易与工程金融', icon: 'coin', badge: 'IRR', badgeClass: 'cyan-badge' },
-      { path: '/data-center', label: '物理数据底座与台账', icon: 'data', badge: '90D', badgeClass: '' },
+      { path: '/forecast-lab', label: '预测诊断与数据', icon: 'cpu', badge: 'CQR', badgeClass: 'cyan-badge', aliases: ['/data-center'] },
+      { path: '/market-finance', label: '现货与工程金融', icon: 'coin', badge: 'IRR', badgeClass: 'cyan-badge' },
     ],
   },
   {
-    title: '服务与运营侧 · AI 闭环',
+    title: '服务运营侧 · AI 闭环',
     items: [
-      { path: '/agents', label: '7-Agent 协同与自愈', icon: 'agents', badge: '07', badgeClass: '' },
-      { path: '/closed-loop', label: '闭环工单与 AgentOps', icon: 'orders', badge: 'LOOP', badgeClass: 'ai-badge' },
-      { path: '/missions', label: 'AI 协同任务中心', icon: 'missions' },
+      { path: '/closed-loop', label: 'AI 协同与闭环', icon: 'agents', badge: 'AI', badgeClass: 'ai-badge', aliases: ['/agents', '/missions', '/work-orders', '/management'] },
     ],
   },
 ]
+const isNavActive = item => route.path === item.path || (item.aliases || []).includes(route.path)
 const primary = [
   ...navGroups.flatMap(g => g.items),
+  { path: '/agents', label: '7-Agent 协同与自愈', icon: 'agents' },
+  { path: '/missions', label: 'AI 协同任务中心', icon: 'missions' },
+  { path: '/data-center', label: '物理数据与台账', icon: 'data' },
   { path: '/carbon-analysis', label: '零碳 910 与 CFE', icon: 'carbon' },
   { path: '/work-orders', label: 'SOP 工单看板', icon: 'orders' },
   { path: '/management', label: 'AgentOps 决策台', icon: 'management' },
