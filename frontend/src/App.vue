@@ -103,6 +103,7 @@
     </transition>
 
     <AICopilotDrawer />
+    <ClosedLoopRibbon />
   </div>
 </template>
 
@@ -110,6 +111,7 @@
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AICopilotDrawer from './components/AICopilotDrawer.vue'
+import ClosedLoopRibbon from './components/ClosedLoopRibbon.vue'
 import AgentBotAvatar from './components/AgentBotAvatar.vue'
 import AppIcon from './components/AppIcon.vue'
 import './styles/operations.css'
@@ -125,38 +127,50 @@ const tourSteps = [
   {
     path: '/',
     event: 'play-twin',
-    title: '第一幕：2.5D 七域园区数字孪生与巡航机器人',
-    narration: '实时映射光·风·储·网·荷·算·水七大物理域，4 台 AI 巡航机器人实时守护功率守恒与分时电价响应。',
+    title: '第一幕：2.5D 零碳园区综合数字孪生与巡航机器人',
+    narration: '统筹能源侧（源网荷储）、碳管理侧、资产市场侧与服务运营侧，实时映射七大物理域与多物理场能量/余热/氢水管网。',
   },
   {
     path: '/panorama',
     event: 'trace-graph',
-    title: '第二幕：全链路能碳桑基流与 16 节点知识图谱溯源',
-    narration: '全景透视每一度绿电的去向，支持工业废水 COD 异常 Z-Score 监测、VPP 聚合容量池与多跳因果血缘追溯。',
+    title: '第二幕：能碳桑基流、16 节点图谱与 6 母线 DC-OPF 潮流',
+    narration: '透视全园区每一度绿电流向与多跳因果血缘，实时拖动负荷与支路热限额触发阻塞并观察母线 LMP 分化。',
   },
   {
-    path: '/frontier',
-    event: 'show-frontier',
-    title: '第三幕：电网构网 GFM、混合储能 PINN 与三方 Agent 博弈议事厅',
-    narration: '实时体验弱电网构网惯量穿越、SOP 三馈线电压治理、电芯微短路 PINN 提前预警与多智能体对抗仲裁。',
-  },
-  {
-    path: '/agents',
-    event: 'run-agents',
-    title: '第四幕：7-Agent 机器人 SSE 协同与 A2A Reflexion 自愈',
-    narration: '并发执行共形不确定性预测与三道物理护栏校验；发现启发式缺口时自动触发 LP-MPC 反思闭环重算。',
+    path: '/forecast-lab',
+    event: 'show-forecast',
+    title: '第三幕：GBR-CQR 气象概率预测与 EKF/FFT 信号诊断',
+    narration: '以严格时间因果三段分割对比三类预测模型（CRPS/Pinball/覆盖率），并用 EKF 与希尔伯特包络谱早期检出电芯与轴承故障。',
   },
   {
     path: '/scenarios',
     event: 'run-pareto',
-    title: '第五幕：HiGHS 全局最优帕累托前沿与 AIDC 算电协同',
-    narration: '毫秒级扫描碳影子价格刻画帕累托边界，联合评估智算 Checkpoint 平移、GPU DVFS 降频与液冷余热回收。',
+    title: '第四幕：HiGHS MILP 启停、两阶段随机 CVaR 与 AIDC 算电沙盘',
+    narration: '从 LP-MPC 帕累托前沿跃迁至 0/1 离散电解槽启停 MILP 与 5 情景风险厌恶 CVaR 调度，联合评估智算 DVFS 与液冷余热。',
   },
   {
-    path: '/carbon-analysis',
+    path: '/direct-green',
     event: 'show-910',
-    title: '第六幕：发改环资〔2025〕910号文核验与 24/7 CFE 热力图',
-    narration: '严格按国家电力等价值折标煤核验单位能耗碳排放，直观对比当量值误算陷阱与 24 小时绿电同步匹配度。',
+    title: '第五幕：650/1192 绿电直连红线、CBAM 碳税与 910 号文核验',
+    narration: '动态校核自发自用 ≥60% 与反送 ≤20% 红线，追踪储能混充绿电纯度稀释，量化欧盟 CBAM 碳税节省与 910 等价值合规。',
+  },
+  {
+    path: '/market-finance',
+    event: 'show-finance',
+    title: '第六幕：30 天现货/CfD 量化回测与 SPV 工程金融可融资性',
+    narration: '杜绝同容量重复算账的 DA/RT 现货回测，叠加 WACC、15 年现金流瀑布、P50/P90 DSCR 红线与 IRR 敏感性热力矩阵。',
+  },
+  {
+    path: '/frontier',
+    event: 'show-frontier',
+    title: '第七幕：构网 GFM、软开关 SOP 与三方 Agent 对抗博弈',
+    narration: '实时体验弱电网构网惯量穿越、SOP 三馈线电压治理、电芯微短路 PINN 预警与三方对抗仲裁一键派发闭环工单。',
+  },
+  {
+    path: '/closed-loop',
+    event: 'show-closed-loop',
+    title: '第八幕：AgentOps 六维评测与 HITL 影子生效闭环治理',
+    narration: '将异常捕获、AI 研判、沙盘零越限核验与 HITL 审批串为不可篡改闭环，审批后即时激活数字孪生影子策略叠加层。',
   },
 ]
 const currentTour = computed(() => tourSteps[tourIndex.value] || tourSteps[0])
@@ -215,32 +229,43 @@ onBeforeUnmount(() => {
 
 const navGroups = [
   {
-    title: '态势感知与数字孪生',
+    title: '能源侧 · 源网荷储',
     items: [
-      { path: '/', label: '园区数字孪生', icon: 'overview', badge: '2.5D', badgeClass: 'cyan-badge' },
-      { path: '/panorama', label: '全景业务与图谱', icon: 'panorama', badge: 'KG', badgeClass: 'ai-badge' },
+      { path: '/', label: '园区综合数字孪生', icon: 'overview', badge: '2.5D', badgeClass: 'cyan-badge' },
+      { path: '/panorama', label: '全景能流与 DC-OPF', icon: 'panorama', badge: 'OPF', badgeClass: 'ai-badge' },
+      { path: '/frontier', label: '构网·储能·博弈前沿', icon: 'bolt', badge: 'LAB', badgeClass: '' },
     ],
   },
   {
-    title: '新型电力系统前沿舱',
+    title: '碳管理侧 · 零碳直连',
     items: [
-      { path: '/frontier', label: '电网·储能·博弈前沿', icon: 'bolt', badge: 'LAB', badgeClass: 'cyan-badge' },
+      { path: '/direct-green', label: '绿电直连与 910/CBAM', icon: 'carbon', badge: '650', badgeClass: 'ai-badge' },
+      { path: '/scenarios', label: 'MILP·CVaR 与算电沙盘', icon: 'scenarios', badge: 'OR', badgeClass: '' },
     ],
   },
   {
-    title: 'AI 智能体与零碳治理',
+    title: '资产与市场侧 · 预测金融',
     items: [
-      { path: '/agents', label: 'Agent 机器人中心', icon: 'agents', badge: '07', badgeClass: '' },
-      { path: '/scenarios', label: 'LP-MPC 与算电沙盘', icon: 'scenarios' },
-      { path: '/carbon-analysis', label: '零碳 910 与 CFE', icon: 'carbon' },
-      { path: '/missions', label: 'AI 协同任务', icon: 'missions', badge: 'AI', badgeClass: 'ai-badge' },
-      { path: '/management', label: 'AgentOps 决策台', icon: 'management' },
-      { path: '/work-orders', label: 'SOP 工单看板', icon: 'orders' },
-      { path: '/data-center', label: '数据与资产台账', icon: 'data' },
+      { path: '/forecast-lab', label: '概率预测与设备诊断', icon: 'cpu', badge: 'CQR', badgeClass: 'cyan-badge' },
+      { path: '/market-finance', label: '现货交易与工程金融', icon: 'coin', badge: 'IRR', badgeClass: 'cyan-badge' },
+      { path: '/data-center', label: '物理数据底座与台账', icon: 'data', badge: '90D', badgeClass: '' },
+    ],
+  },
+  {
+    title: '服务与运营侧 · AI 闭环',
+    items: [
+      { path: '/agents', label: '7-Agent 协同与自愈', icon: 'agents', badge: '07', badgeClass: '' },
+      { path: '/closed-loop', label: '闭环工单与 AgentOps', icon: 'orders', badge: 'LOOP', badgeClass: 'ai-badge' },
+      { path: '/missions', label: 'AI 协同任务中心', icon: 'missions' },
     ],
   },
 ]
-const primary = navGroups.flatMap(g => g.items)
+const primary = [
+  ...navGroups.flatMap(g => g.items),
+  { path: '/carbon-analysis', label: '零碳 910 与 CFE', icon: 'carbon' },
+  { path: '/work-orders', label: 'SOP 工单看板', icon: 'orders' },
+  { path: '/management', label: 'AgentOps 决策台', icon: 'management' },
+]
 const specialist = [
   { path: '/park', label: '综合能源监测', icon: '⌁' },
   { path: '/energy', label: '能源调度', icon: 'ϟ' },

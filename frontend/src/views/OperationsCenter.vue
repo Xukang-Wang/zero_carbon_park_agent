@@ -25,9 +25,24 @@
 
     <template v-if="data && !loading">
       <div class="context-strip">
-        <span><i class="status-dot"></i> AI-Native 零碳园区 OS · 七域孪生 / 桑基血缘 / HiGHS 鲁棒优化 / 910号文 / AIDC 算电协同</span>
+        <span><i class="status-dot"></i> AI-Native 零碳园区 OS · 90天物理气象库 / CQR / MILP·CVaR / DC-OPF / 650直连 / WACC金融</span>
         <span>{{ data.period.start.slice(0, 10) }} — {{ data.period.end.slice(0, 10) }} · Asia/Shanghai</span>
         <span>数据指纹 {{ data.fingerprint }} · 校验{{ data.quality.valid ? '通过 ✓' : '异常' }}</span>
+      </div>
+
+      <!-- 5 Typical Physical Weather Scenario Quick-Switch Strip -->
+      <div v-if="data.scenario_days?.length" class="scenario-quick-bar" aria-label="典型气象工况日一键切换">
+        <span class="sq-label">典型工况日快选：</span>
+        <button
+          v-for="sc in data.scenario_days"
+          :key="sc.code"
+          :class="['sq-chip', { active: day === sc.day }]"
+          :title="sc.description"
+          @click="pickScenarioDay(sc.day)"
+        >
+          <span>{{ scenarioEmoji(sc.icon) }} {{ sc.label }}</span>
+          <small>{{ sc.highlight_metric }}</small>
+        </button>
       </div>
 
       <!-- ==================== OVERVIEW ==================== -->
@@ -58,6 +73,19 @@
               </div>
             </button>
           </div>
+        </section>
+
+        <!-- 4-Domain Business Architecture Quick-Navigation Strip -->
+        <section class="domain-arch-grid" aria-label="零碳园区四大核心业务域">
+          <router-link v-for="dom in domainPillars" :key="dom.code" :to="dom.route" :class="['domain-arch-card', dom.tone]">
+            <div class="dac-head">
+              <span class="dac-code">{{ dom.code }}</span>
+              <span class="dac-arrow">进入模块 ↗</span>
+            </div>
+            <h3>{{ dom.title }}</h3>
+            <p>{{ dom.desc }}</p>
+            <div class="dac-foot">{{ dom.kpi }}</div>
+          </router-link>
         </section>
 
         <!-- Visual-First KPI Cards with SVG Icon Badges & Gradient Sparklines -->
@@ -103,6 +131,8 @@
               :assumptions="data.assumptions"
               :bms-health="data.bms_health"
               :aidc-synergy="data.aidc_synergy"
+              :weather-summary="data.weather_summary"
+              :active-shadow="activeShadow || data.active_shadow"
               @ask-ai="askAi"
               @select-hour="hour = $event"
             />
@@ -200,9 +230,29 @@
         <PanoramaCockpit :day="day" @ask-ai="askAi" />
       </template>
 
+      <!-- ==================== FORECAST & SIGNAL DIAGNOSTICS ==================== -->
+      <template v-else-if="section === 'forecast'">
+        <ForecastDiagnosticsLab :day="day" />
+      </template>
+
+      <!-- ==================== DIRECT GREEN 650/1192 + CBAM + 910 ==================== -->
+      <template v-else-if="section === 'direct-green'">
+        <DirectGreenCompliance :day="day" :national910="data.national_zero_carbon" />
+      </template>
+
+      <!-- ==================== SPOT MARKET & PROJECT FINANCE ==================== -->
+      <template v-else-if="section === 'market-finance'">
+        <MarketFinanceStudio :day="day" />
+      </template>
+
       <!-- ==================== FRONTIER GRID & BESS LAB ==================== -->
       <template v-else-if="section === 'frontier'">
         <FrontierLab :day="day" />
+      </template>
+
+      <!-- ==================== CLOSED-LOOP GOVERNANCE & AGENTOPS ==================== -->
+      <template v-else-if="section === 'closed-loop'">
+        <ClosedLoopGovernance :day="day" :alerts="data.alerts" />
       </template>
 
       <!-- ==================== WORK ORDERS ==================== -->
@@ -464,6 +514,14 @@
                 <span>液冷余热替燃气 <b>{{ number(aidcLive.liquid_heat_recovery.gas_displaced_m3, 1) }} m³/日</b></span>
               </div>
             </article>
+
+            <!-- High-Order MILP Unit Commitment & Two-Stage Stochastic CVaR -->
+            <MilpCvarPanel
+              :day="day"
+              :pv-scale="scenarioForm.pv_scale"
+              :load-scale="scenarioForm.load_scale"
+              :capacity-kwh="scenarioForm.capacity_kwh"
+            />
           </div>
         </div>
       </template>
@@ -573,11 +631,19 @@
       <template v-else>
         <div class="data-summary">
           <article class="panel">
-            <span class="eyebrow">SOURCE OF TRUTH</span>
-            <h2>统一模拟数据源</h2>
-            <code>data/operations.json</code>
-            <p class="body-copy">固定随机种子 42 · 30 天 × 24 小时 · 8 个字段<br>新增分析统一基于此数据集，旧版专业应用保留原有演示数据。</p>
-            <div class="fingerprint">SHA-256 / {{ data.fingerprint }}</div>
+            <span class="eyebrow">UNIFIED SQLITE WAL FOUNDATION</span>
+            <h2>90 天物理气象耦合数据库</h2>
+            <code>data/qingyu_park.db</code> · <code>data/operations.json</code>
+            <p class="body-copy" v-if="dbStats">
+              跨度 <b>{{ dbStats.start_day }} ~ {{ dbStats.end_day }}</b>（{{ dbStats.total_days }} 天 / {{ dbStats.total_hours }} 小时 · {{ dbStats.size_kb }} KB · {{ dbStats.journal_mode }} 模式）<br>
+              内置气象 NWP、光伏单二极管温度修正、风机三次方曲线、分区负荷与双轨现货 LMP。
+            </p>
+            <div class="twin-controls-inline" style="margin:10px 0">
+              <div class="fingerprint">SHA-256 / {{ data.fingerprint }}</div>
+              <button class="button secondary compact-btn" :disabled="dbRebuilding" @click="rebuildDb">
+                {{ dbRebuilding ? '重新生成中…' : '↻ 刷新物理数据库 (Seed 42)' }}
+              </button>
+            </div>
           </article>
           <article class="panel">
             <span class="eyebrow">DATA QUALITY</span>
@@ -638,6 +704,11 @@ import ParkDigitalTwin from '../components/ParkDigitalTwin.vue'
 import PanoramaCockpit from '../components/PanoramaCockpit.vue'
 import FrontierLab from '../components/FrontierLab.vue'
 import WorkOrderBoard from '../components/WorkOrderBoard.vue'
+import ForecastDiagnosticsLab from '../components/ForecastDiagnosticsLab.vue'
+import DirectGreenCompliance from '../components/DirectGreenCompliance.vue'
+import MarketFinanceStudio from '../components/MarketFinanceStudio.vue'
+import ClosedLoopGovernance from '../components/ClosedLoopGovernance.vue'
+import MilpCvarPanel from '../components/MilpCvarPanel.vue'
 import AgentBotAvatar from '../components/AgentBotAvatar.vue'
 import AppIcon from '../components/AppIcon.vue'
 import RadialGauge from '../components/RadialGauge.vue'
@@ -653,17 +724,61 @@ const liveEvents = ref([])
 
 let timeTimer, replayTimer, drainTimer = null, streamWatchdog = null, sseSource = null, requestId = 0
 
-const section = computed(() => ({ '/panorama': 'panorama', '/frontier': 'frontier', '/work-orders': 'work-orders', '/agents': 'agents', '/scenarios': 'scenarios', '/carbon-analysis': 'carbon', '/data-center': 'data' })[route.path] || 'overview')
+const section = computed(() => ({
+  '/panorama': 'panorama',
+  '/forecast-lab': 'forecast',
+  '/direct-green': 'direct-green',
+  '/market-finance': 'market-finance',
+  '/frontier': 'frontier',
+  '/closed-loop': 'closed-loop',
+  '/work-orders': 'work-orders',
+  '/agents': 'agents',
+  '/scenarios': 'scenarios',
+  '/carbon-analysis': 'carbon',
+  '/data-center': 'data',
+})[route.path] || 'overview')
 const page = computed(() => ({
-  panorama: { code: 'MULTI-DOMAIN PANORAMA', title: '园区全景业务与血缘图谱舱', description: '全链路能碳桑基流、16 节点多跳因果溯源、虚拟电厂资源池与工业水务生化监测。' },
+  panorama: { code: 'MULTI-DOMAIN PANORAMA · DC-OPF', title: '园区全景业务、血缘图谱与直流潮流', description: '全链路能碳桑基流、16 节点多跳因果溯源、6 母线 DC-OPF 阻塞节点电价与工业水务生化监测。' },
+  forecast: { code: 'PROBABILISTIC FORECAST · SIGNAL DIAGNOSTICS', title: '气象融合概率预测与设备信号诊断', description: 'GBR-CQR 分位数预测（CRPS/Pinball/覆盖率回测）、1 阶 RC-EKF 电芯估计与 FFT 轴承包络解调。' },
+  'direct-green': { code: 'NDRC 650 / 1192 · 910 · CBAM', title: '绿电直连政策红线与零碳出口合规', description: '动态校核 650 号文三大红线、1192 接网容量账本、储能混充绿电纯度稀释、欧盟 CBAM 碳税与 910 号文核验。' },
+  'market-finance': { code: 'SPOT MARKET BACKTEST · SPV PROJECT FINANCE', title: '电力现货量化回测与能源工程金融', description: '30 天 DA/RT 双轨现货套利与 CfD 风控回测，联合 SPV WACC、15 年现金流瀑布、P50/P90 DSCR 与 IRR 热力矩阵。' },
   frontier: { code: 'FRONTIER GRID · BESS · DEBATE LAB', title: '新型电力系统与 AI 前沿实验室', description: '构网型变流器惯量穿越、智能软开关柔性配网、五维混合储能 + PINN 热电孪生与多智能体对抗博弈仲裁。' },
+  'closed-loop': { code: 'CLOSED-LOOP GOVERNANCE · AGENTOPS', title: '全链路闭环工单与 AgentOps 可观测台', description: '串联异常捕获、AI 研判、沙盘零越限核验与 HITL 影子生效叠加层，实时观测六维 AgentOps 评测雷达。' },
   'work-orders': { code: 'SOP ACTION BOARD', title: 'AI 辅助运维工单与闭环复核', description: '四阶段状态机闭环追踪，支持 AI 自动预填标准处置 SOP 与版本防冲突校核。' },
-  overview: { code: 'DIGITAL TWIN OVERVIEW', title: '园区数字孪生总览', description: '2.5D 七域实时能源脉动、巡航 AI 机器人军团与分时电价光谱联动。' },
+  overview: { code: 'ZERO-CARBON PARK DIGITAL TWIN', title: '零碳园区综合数字孪生总览', description: '统筹能源侧（源网荷储）、碳管理侧（910/650/CBAM）、资产市场侧（预测·诊断·金融）与服务运营侧（多 Agent 闭环）的综合运营中枢。' },
   agents: { code: 'AGENT STUDIO · SSE', title: '多智能体协同与反思闭环', description: '七位专业 Agent 机器人 SSE 实时协同，集成 Conformal 共形预测与 Risk→LP-MPC 反思自愈。' },
-  scenarios: { code: 'LP-MPC & PARETO LAB', title: '推演低碳的帕累托最优边界', description: '基于 HiGHS 线性规划实时求解全局最优与鲁棒调度，联动智算中心算电协同沙盘。' },
+  scenarios: { code: 'LP / MILP / CVaR & AIDC LAB', title: '高阶运筹帕累托前沿与算电沙盘', description: '集成 HiGHS LP-MPC、0/1 离散电解槽 MILP、两阶段随机 CVaR 风险前沿与智算算电协同。' },
   carbon: { code: 'CARBON & 910 AUDIT', title: '国家级零碳核验与 24/7 CFE', description: '对照发改环资〔2025〕910号文电力等价值口径，透视逐小时绿电同步匹配度。' },
-  data: { code: 'DATA FOUNDATION', title: '可信分析，从数据契约开始', description: '核验 SHA-256 数据源指纹、物理质量门禁、园区资产台账与逐小时明细。' },
+  data: { code: 'UNIFIED SQLITE DATA FOUNDATION', title: '90 天物理数据底座与资产台账', description: '核验 SQLite WAL 物理气象库、SHA-256 数据源指纹、质量门禁与园区资产台账。' },
 })[section.value])
+
+const activeShadow = ref(null)
+const dbStats = ref(null)
+const dbRebuilding = ref(false)
+const advApi = axios.create({ baseURL: '/api/v1/advanced', timeout: 25000 })
+
+const scenarioEmoji = icon => ({ sunny: '☀️', negative_lmp: '⚡', heatwave: '🔥', gale: '🌬️', rainy: '🌧️' }[icon] || '🌿')
+function pickScenarioDay(targetDay) {
+  day.value = targetDay
+  changeDate()
+}
+async function loadDbStats() {
+  try {
+    const res = await advApi.get('/database/stats')
+    dbStats.value = res.data
+  } catch { /* ignore */ }
+}
+async function rebuildDb() {
+  dbRebuilding.value = true
+  try {
+    const res = await advApi.post('/database/rebuild', { seed: 42 })
+    dbStats.value = res.data.stats
+    await load()
+  } finally {
+    dbRebuilding.value = false
+  }
+}
+const onShadowChanged = ev => { activeShadow.value = ev.detail?.activeShadow || null }
 
 const number = (n, digits = 1) => Number.isFinite(Number(n)) ? Number(n).toLocaleString('zh-CN', { minimumFractionDigits: digits, maximumFractionDigits: digits }) : '—'
 const current = computed(() => data.value?.series[Math.min(hour.value, data.value.series.length - 1)] || {})
@@ -686,6 +801,41 @@ const cards = computed(() => [
   { title: '可再生能源占比', value: number(animRenew.value, 1), unit: '%', iconName: 'sun', tone: 'tone-cyan', note: '风光发电 / 总负荷', spark: spark('pv_kw') },
   { title: 'Scope 1+2 碳排', value: number(animCarbon.value, 2), unit: 'tCO₂', iconName: 'carbon', tone: 'tone-emerald', note: '燃气 + 外购电', spark: spark('scope2_kg') },
   { title: '储能优化节省', value: number(animSavings.value, 0), unit: '元', iconName: 'coin', tone: 'tone-amber', note: '相对无储能基线', spark: spark('cost_cny') },
+])
+
+const domainPillars = computed(() => [
+  {
+    code: '01 · 能源侧',
+    title: '源网荷储与前沿电力',
+    desc: '2.5D 七域实时平衡 · 6 母线 DC-OPF 潮流 · 构网 VSG 与软开关 SOP',
+    kpi: `就地消纳 ${number(animSelfConsumption.value, 1)}% · 峰值 ${number(data.value?.summary?.peak_kw, 0)} kW`,
+    route: '/panorama',
+    tone: 'dom-emerald',
+  },
+  {
+    code: '02 · 碳管理侧',
+    title: '绿电直连与零碳合规',
+    desc: '650/1192 直连红线 · 910 等价值核验 · 24/7 CFE 与欧盟 CBAM 碳税',
+    kpi: `910 强度 ${number(data.value?.national_zero_carbon?.core_indicator?.value_tco2_tce, 3)} tCO₂/tce · CFE ${number(data.value?.national_zero_carbon?.cfe_24_7_pct, 0)}%`,
+    route: '/direct-green',
+    tone: 'dom-cyan',
+  },
+  {
+    code: '03 · 资产市场侧',
+    title: '预测诊断与工程金融',
+    desc: 'GBR-CQR 概率预测 · EKF/FFT 运维 · 30天现货 CfD 与 SPV DSCR/IRR',
+    kpi: `BMS 温升 ${number(data.value?.bms_health?.est_peak_temp_c, 1)}°C · 90 天物理时序底座`,
+    route: '/market-finance',
+    tone: 'dom-amber',
+  },
+  {
+    code: '04 · 服务运营侧',
+    title: 'AI 智能体闭环治理',
+    desc: '7-Agent SSE 自愈 · 9 工具 ReAct 副驾驶 · HITL 影子生效与 AgentOps',
+    kpi: `算电日降本 ${number(data.value?.aidc_synergy?.total_saving_cny, 0)} 元 · 3/3 物理护栏在线`,
+    route: '/closed-loop',
+    tone: 'dom-violet',
+  },
 ])
 
 const squadBots = computed(() => [
@@ -1149,7 +1299,9 @@ watch(section, async () => { stopReplay(); closeStream(); clearInterval(timeTime
 onMounted(async () => {
   document.addEventListener('visibilitychange', pauseWhenHidden)
   window.addEventListener('qingyu:tour-step', onTourStep)
+  window.addEventListener('qingyu:shadow-changed', onShadowChanged)
   await load()
+  loadDbStats()
   try {
     const results = await Promise.all([api.get('/agents'), api.get('/runs')])
     graph.value = results[0].data
@@ -1162,6 +1314,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', pauseWhenHidden)
   window.removeEventListener('qingyu:tour-step', onTourStep)
+  window.removeEventListener('qingyu:shadow-changed', onShadowChanged)
   ++requestId
   clearInterval(timeTimer)
   stopReplay()

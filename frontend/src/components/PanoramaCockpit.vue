@@ -151,7 +151,10 @@
         </div>
       </article>
 
-      <!-- Row 3: Industrial Water Biochemical Telemetry & Biogas Recovery -->
+      <!-- Row 3: 6-Bus DC-OPF Branch Flow & Bus LMP Topology -->
+      <DcOpfTopology />
+
+      <!-- Row 4: Industrial Water Biochemical Telemetry & Biogas Recovery -->
       <article class="panel water-panel">
         <div class="panel-heading">
           <div>
@@ -178,6 +181,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import axios from 'axios'
 import OperationsChart from './OperationsChart.vue'
+import DcOpfTopology from './DcOpfTopology.vue'
 
 const props = defineProps({ day: String })
 defineEmits(['ask-ai'])

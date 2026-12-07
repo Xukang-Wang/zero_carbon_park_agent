@@ -155,12 +155,24 @@ def overview(day=None, days=1):
     daily = []
     for date in sorted({r["timestamp"][:10] for r in plan}):
         daily.append({"date": date, **summarize([r for r in plan if r["timestamp"].startswith(date)])})
+    weather_summary, scenario_days, active_shadow = None, [], None
+    try:
+        from backend.services import closed_loop, park_db
+        target_day = rows[-1]["timestamp"][:10]
+        weather_summary = park_db.fetch_day_weather_summary(target_day)
+        scenario_days = park_db.list_scenario_days()
+        active_shadow = closed_loop.get_active_shadow()
+    except Exception:
+        pass
     return {"park_name": data["park_name"], "simulated": True, "dates": dates, "quality": quality(data),
-            "source": "data/operations.json", "fingerprint": data["fingerprint"], "assumptions": data["assumptions"],
+            "source": "data/operations.json", "db_source": "data/qingyu_park.db", "fingerprint": data["fingerprint"], "assumptions": data["assumptions"],
             "period": {"start": rows[0]["timestamp"], "end": rows[-1]["timestamp"], "hours": len(rows)},
             "summary": summary, "baseline": baseline, "series": plan, "daily": daily, "assets": data["assets"],
             "savings_cny": baseline["cost_cny"] - summary["cost_cny"],
             "alerts": alerts(plan, data["assumptions"]),
+            "weather_summary": weather_summary,
+            "scenario_days": scenario_days,
+            "active_shadow": active_shadow,
             "national_zero_carbon": ext.evaluate_national_zero_carbon(plan, data["assumptions"]),
             "bms_health": ext.evaluate_bms_health(plan, data["assumptions"]),
             "aidc_synergy": ext.evaluate_aidc_compute_synergy(plan, data["assumptions"])}

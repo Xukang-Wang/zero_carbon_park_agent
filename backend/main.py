@@ -95,9 +95,11 @@ from api.industrial_energy import router as industrial_energy_router
 from api.ccus import router as ccus_router
 from api.nl_interaction import router as nl_interaction_router
 from api.park import router as park_router
+from backend.api.advanced import router as advanced_router
 
 app.include_router(water_router)
 app.include_router(graph_router)
+app.include_router(advanced_router)
 app.include_router(carbon_router)
 app.include_router(agent_router)
 app.include_router(energy_router)

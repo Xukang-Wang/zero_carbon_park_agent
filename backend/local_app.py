@@ -7,12 +7,14 @@ from backend.api.operations import router
 from backend.api.missions import router as missions_router
 from backend.api.copilot import router as copilot_router
 from backend.api.frontier import router as frontier_router
-from backend.services import missions, mission_llm
+from backend.api.advanced import router as advanced_router
+from backend.services import missions, mission_llm, park_db
 from contextlib import asynccontextmanager
 
 
 @asynccontextmanager
 async def lifespan(app):
+    park_db.ensure_populated()
     missions.recover()
     try:
         yield
@@ -24,6 +26,7 @@ app.include_router(router)
 app.include_router(missions_router)
 app.include_router(copilot_router)
 app.include_router(frontier_router)
+app.include_router(advanced_router)
 
 
 @app.get('/api/v1/health')

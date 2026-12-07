@@ -812,3 +812,210 @@ select:hover { border-color: rgba(126, 240, 190, 0.65); }
   .app-sidebar, .app-topbar, .page-actions, .snapshot-slider, .page-footer, .tour-hud { display: none !important; }
   .app-body { margin: 0; }
 }
+
+
+/* Typical Physical Weather Scenario Quick-Switch Bar */
+.scenario-quick-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: linear-gradient(120deg, rgba(11, 31, 27, 0.78), rgba(10, 32, 39, 0.78));
+  border: 1px solid rgba(118, 245, 190, 0.18);
+  backdrop-filter: blur(10px);
+}
+.sq-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #8eb5a8;
+  letter-spacing: 0.04em;
+}
+.sq-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(118, 245, 190, 0.22);
+  background: rgba(16, 42, 37, 0.65);
+  color: #d8f5ea;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.sq-chip small {
+  color: #84b4a4;
+  font-size: 10px;
+}
+.sq-chip:hover {
+  border-color: rgba(118, 245, 190, 0.55);
+  background: rgba(24, 62, 54, 0.85);
+  transform: translateY(-1px);
+}
+.sq-chip.active {
+  background: linear-gradient(135deg, rgba(110, 245, 190, 0.24), rgba(94, 224, 245, 0.22));
+  border-color: #74f5bc;
+  color: #f3fff9;
+  box-shadow: 0 0 14px rgba(110, 245, 190, 0.25);
+}
+.sq-chip.active small {
+  color: #9bf7cd;
+}
+
+
+/* ==================== 4-DOMAIN ARCHITECTURE DECK & ENHANCED TYPOGRAPHY ==================== */
+.domain-arch-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.domain-arch-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 15px 16px;
+  border-radius: 16px;
+  text-decoration: none;
+  background: linear-gradient(145deg, rgba(13, 35, 30, 0.86), rgba(9, 24, 22, 0.92));
+  border: 1px solid rgba(118, 245, 190, 0.22);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.domain-arch-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(118, 245, 190, 0.58);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35), 0 0 18px rgba(110, 245, 190, 0.14);
+}
+.domain-arch-card.dom-cyan { border-color: rgba(94, 224, 245, 0.26); }
+.domain-arch-card.dom-amber { border-color: rgba(251, 191, 36, 0.28); }
+.domain-arch-card.dom-violet { border-color: rgba(167, 139, 250, 0.28); }
+.dac-head { display: flex; justify-content: space-between; align-items: center; }
+.dac-code {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #7ef5be;
+}
+.dom-cyan .dac-code { color: #70e8ff; }
+.dom-amber .dac-code { color: #ffd47a; }
+.dom-violet .dac-code { color: #c4b5fd; }
+.dac-arrow { font-size: 11.5px; color: #8cb7a9; }
+.domain-arch-card h3 {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 700;
+  color: #f4fff9;
+}
+.domain-arch-card p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #9ec2b5;
+}
+.dac-foot {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid rgba(118, 245, 190, 0.12);
+  font-size: 12px;
+  font-family: monospace;
+  color: #d7faea;
+}
+
+/* Global Typography Scale-Up for Key Interactive Elements & Metrics */
+.app-sidebar .nav-section {
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: #8fd8c0 !important;
+  letter-spacing: 0.06em !important;
+  margin-top: 16px !important;
+}
+.app-sidebar .nav-link {
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  padding: 10px 12px !important;
+}
+.app-sidebar .brand > span {
+  font-size: 16px !important;
+}
+.app-topbar .breadcrumb {
+  font-size: 14px !important;
+}
+.app-topbar .tour-topbar-btn,
+.app-topbar .copilot-topbar-btn,
+.app-topbar .text-button {
+  font-size: 13px !important;
+}
+.page-heading h1 {
+  font-size: 32px !important;
+  letter-spacing: -0.01em !important;
+}
+.page-heading p {
+  font-size: 14.5px !important;
+  line-height: 1.65 !important;
+}
+.panel h2 {
+  font-size: 19px !important;
+}
+.panel h3 {
+  font-size: 15.5px !important;
+}
+.kpi-card .kpi-label {
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+}
+.kpi-card .kpi-value {
+  font-size: 33px !important;
+}
+.kpi-card .kpi-chip-note {
+  font-size: 12px !important;
+}
+.button,
+.button.primary,
+.button.secondary {
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+}
+.button.compact-btn {
+  font-size: 12.5px !important;
+}
+.context-strip {
+  font-size: 12.5px !important;
+}
+.sq-label {
+  font-size: 12.5px !important;
+}
+.sq-chip {
+  font-size: 12.5px !important;
+  padding: 6px 13px !important;
+}
+.sq-chip small {
+  font-size: 11px !important;
+}
+.squad-bot-chip b {
+  font-size: 13.5px !important;
+}
+.squad-bot-chip span {
+  font-size: 11.5px !important;
+}
+.insight-item h3 {
+  font-size: 14.5px !important;
+}
+.insight-item p {
+  font-size: 13px !important;
+}
+.insight-link {
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+}
+.energy-footer {
+  font-size: 13px !important;
+}
+@media (max-width: 1180px) {
+  .domain-arch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .domain-arch-grid { grid-template-columns: 1fr; }
+}

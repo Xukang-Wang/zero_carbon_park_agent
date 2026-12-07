@@ -251,6 +251,11 @@
                 <b>{{ m.value }}</b>
               </div>
             </div>
+            <div style="display:flex;justify-content:flex-end;margin-top:12px">
+              <button class="button primary compact-btn" @click="adoptConsensusToClosedLoop">
+                → 采纳帕累托共识并派发闭环工单
+              </button>
+            </div>
           </div>
         </article>
       </section>
@@ -308,6 +313,20 @@ let debateAbort = null
 
 const voltageColor = (v) => (v > 1.05 || v < 0.95) ? '#ff8b78' : '#7ef5be'
 const voltageStatus = (v) => v > 1.05 ? '⚠ 过电压' : v < 0.95 ? '⚠ 低电压' : '✓ 达标'
+
+function adoptConsensusToClosedLoop() {
+  if (!debateConsensus.value) return
+  window.dispatchEvent(new CustomEvent('qingyu:create-closed-loop', {
+    detail: {
+      source_module: 'frontier_debate',
+      title: `采纳三方博弈共识：${debateConsensus.value.verdict.slice(0, 48)}`,
+      detail: `${debateTitle.value} → ${debateConsensus.value.verdict}`,
+      day: props.day || '2026-10-08',
+      severity: 'warning',
+      snapshot: { scenario: debateScenario.value, scores: debateConsensus.value.scores },
+    },
+  }))
+}
 
 async function runGfm() {
   gfm.value = (await api.post('/gfm', gfmForm.value)).data

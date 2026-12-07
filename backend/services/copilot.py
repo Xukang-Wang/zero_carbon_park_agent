@@ -8,17 +8,26 @@ from __future__ import annotations
 import time
 from typing import Iterator
 
+from backend.services import direct_green
 from backend.services import domain_extensions as ext
 from backend.services import knowledge_rag as rag
 from backend.services import mission_llm as llm
 from backend.services import operations as op
+from backend.services import optimizer
+from backend.services import park_db
+from backend.services import project_finance
+from backend.services import signal_diagnostics
 
 TOOL_CATALOG = [
     {"id": "get_park_telemetry", "name": "园区实时能碳遥测与BMS健康", "agent": "感知监测 Agent", "description": "查询所选日负荷、风光发电、购售电、储能SOC及BMS热健康指标"},
     {"id": "solve_lp_mpc_and_pareto", "name": "HiGHS LP-MPC 与鲁棒优化求解", "agent": "运筹优化 Agent", "description": "对比启发式、LP-MPC全局最优与不确定性鲁棒调度的成本/碳排/峰值"},
+    {"id": "run_milp_cvar_dispatch", "name": "HiGHS MILP 启停与 CVaR 随机规划", "agent": "高阶运筹 Agent", "description": "求解含电解槽0/1启停与防逆流约束的MILP，及5情景CVaR风险厌恶调度"},
     {"id": "audit_zero_carbon_910", "name": "910号文零碳达标与24/7 CFE核验", "agent": "碳合规核查 Agent", "description": "按电力等价值折标煤核验单位能耗碳排放、当量值陷阱对比与24/7绿电匹配"},
+    {"id": "audit_direct_green_and_cbam", "name": "绿电直连(650/1192)红线与CBAM账本", "agent": "绿电合规 Agent", "description": "校验60%自用/20%反送/35%绿电红线、储能混充绿电稀释与CBAM关税节省"},
+    {"id": "evaluate_project_finance", "name": "SPV 工程金融 WACC / DSCR / IRR 测算", "agent": "工程金融 Agent", "description": "测算风光储项目WACC、15年现金流瀑布、P50/P90最低DSCR与REITs估值"},
     {"id": "simulate_aidc_synergy", "name": "AIDC算电协同与液冷余热评估", "agent": "算电协同 Agent", "description": "计算离线训练Checkpoint平移、GPU DVFS降频与液冷余热替代燃气的降本减碳"},
     {"id": "analyze_hydrogen_and_dr", "name": "余电制氢与VPP需求响应潜力", "agent": "氢电耦合 Agent", "description": "评估当日新能源余电理论产氢量与高峰时段VPP柔性减载潜力"},
+    {"id": "inspect_signal_diagnostics", "name": "EKF 电芯估计与 FFT 轴承包络诊断", "agent": "信号诊断 Agent", "description": "运行1阶RC-EKF SOC收敛检查、FFT轴承BPFO包络谱与滞回异常状态机"},
 ]
 
 
@@ -28,18 +37,30 @@ def _route_tools(query: str) -> tuple[list[str], list[dict]]:
     tools: list[str] = []
     ui_actions: list[dict] = []
 
+    if any(k in q for k in ("绿电直连", "650", "1192", "cbam", "碳关税", "防逆流", "混充", "稀释", "过网费")):
+        tools.append("audit_direct_green_and_cbam")
+        ui_actions.append({"label": "打开绿电直连与 CBAM 合规", "route": "/direct-green"})
+    if any(k in q for k in ("金融", "融资", "wacc", "dscr", "irr", "reits", "瀑布", "银行", "lcoe", "lcos", "ppa", "回报")):
+        tools.append("evaluate_project_finance")
+        ui_actions.append({"label": "打开现货市场与工程金融", "route": "/market-finance"})
+    if any(k in q for k in ("milp", "cvar", "随机规划", "启停", "电解槽", "dc-opf", "潮流", "阻塞")):
+        tools.append("run_milp_cvar_dispatch")
+        ui_actions.append({"label": "前往 MILP·CVaR 运筹沙盘", "route": "/scenarios"})
+    if any(k in q for k in ("ekf", "卡尔曼", "fft", "包络", "轴承", "振动", "滞回", "故障诊断", "预测性维护")):
+        tools.append("inspect_signal_diagnostics")
+        ui_actions.append({"label": "打开 AI 预测与信号诊断", "route": "/forecast-lab"})
     if any(k in q for k in ("算电", "算力", "智算", "aidc", "gpu", "dvfs", "液冷", "余热", "训练", "推理")):
         tools.append("simulate_aidc_synergy")
         ui_actions.append({"label": "前往策略与算电沙盘", "route": "/scenarios"})
     if any(k in q for k in ("910", "零碳", "达标", "等价值", "当量值", "折标煤", "cfe", "24/7", "绿电", "碳排", "scope", "碳")):
         tools.append("audit_zero_carbon_910")
-        ui_actions.append({"label": "打开零碳国标核验面板", "route": "/carbon-analysis"})
+        ui_actions.append({"label": "打开绿电直连与 910 合规", "route": "/direct-green"})
     if any(k in q for k in ("优化", "调度", "lp", "mpc", "鲁棒", "帕累托", "pareto", "成本", "省钱", "套利", "削峰", "储能", "bms", "策略")):
         tools.append("solve_lp_mpc_and_pareto")
         ui_actions.append({"label": "查看 LP-MPC 帕累托前沿", "route": "/scenarios"})
     if any(k in q for k in ("制氢", "氢", "vpp", "虚拟电厂", "需求响应", "余电", "外送")):
         tools.append("analyze_hydrogen_and_dr")
-        ui_actions.append({"label": "进入 AI 协同任务中心", "route": "/missions"})
+        ui_actions.append({"label": "进入闭环治理与任务台", "route": "/closed-loop"})
 
     if not tools:
         tools = ["get_park_telemetry", "solve_lp_mpc_and_pareto", "audit_zero_carbon_910"]
@@ -112,6 +133,48 @@ def _run_tool(tool_id: str, data: dict, rows: list[dict]) -> dict:
             "peak_3h_dr_potential_kwh": round(dr_kwh, 1),
             "peak_hours": [r["timestamp"][11:16] for r in peaks],
         }
+    if tool_id == "audit_direct_green_and_cbam":
+        res = direct_green.evaluate_direct_green_and_cbam(day=rows[0]["timestamp"][:10], days=7)
+        return {
+            "all_redlines_passed": res["all_redlines_passed"],
+            "redlines": res["redlines"],
+            "annual_tariff_saving_wan": res["tariff_ledger"]["annual_saving_wan"],
+            "battery_green_purity_pct": res["dilution"]["end_battery_green_purity_pct"],
+            "cbam_annual_saving_wan": res["cbam"]["total_annual_saving_wan"],
+        }
+    if tool_id == "evaluate_project_finance":
+        fin = project_finance.evaluate_project_finance()
+        return {
+            "total_capex_wan": fin["capital_structure"]["total_capex_wan"],
+            "wacc_pct": fin["capital_structure"]["wacc_pct"],
+            "p50_equity_irr_pct": fin["p50"]["equity_irr_pct"],
+            "p50_min_dscr": fin["p50"]["min_dscr"],
+            "p90_min_dscr": fin["p90"]["min_dscr"],
+            "lcoe_cny_kwh": fin["p50"]["lcoe_cny_kwh"],
+            "lcos_cny_kwh": fin["lcos_cny_kwh"],
+            "reits_exit_valuation_wan": fin["reits_exit_valuation_wan"],
+            "bankable": fin["bankable"],
+        }
+    if tool_id == "run_milp_cvar_dispatch":
+        _, milp_meta = optimizer.solve_milp_dispatch(rows, a, carbon_price_cny_t=120.0)
+        cvar = optimizer.solve_stochastic_cvar(rows, a, beta=0.6)
+        return {
+            "milp_hydrogen_kg": milp_meta.get("hydrogen_kg", 0.0),
+            "milp_h2_revenue_cny": milp_meta.get("hydrogen_revenue_cny", 0.0),
+            "milp_startups": milp_meta.get("electrolyzer_startups", 0),
+            "cvar_expected_cost_cny": cvar["selected"]["expected_cost_cny"] if cvar and cvar["selected"] else 0.0,
+            "cvar_90_tail_cny": cvar["selected"]["cvar_cny"] if cvar and cvar["selected"] else 0.0,
+        }
+    if tool_id == "inspect_signal_diagnostics":
+        ekf = signal_diagnostics.run_ekf_soc_estimation(day=rows[0]["timestamp"][:10], fault_mode="healthy")
+        fft = signal_diagnostics.run_fft_bearing_diagnosis(fault_mode="outer_race_bpfo")
+        return {
+            "ekf_converged_rmse_pct": ekf["converged_rmse_pct"],
+            "ekf_status": ekf["status"],
+            "fft_bpfo_hz": fft["bpfo_hz"],
+            "fft_bpfo_snr": fft["bpfo_snr"],
+            "fft_diagnosis": fft["diagnosis"],
+        }
     raise ValueError(f"Unknown tool: {tool_id}")
 
 
@@ -152,6 +215,32 @@ def _local_grounded_answer(query: str, day: str, tool_results: dict, kb_hits: li
         lines.append(
             f"- **氢电耦合与 VPP 响应**：当日余电可用于电解制氢 **{h['surplus_for_h2_kwh']} kWh**（理论产绿氢 **{h['est_green_h2_kg']} kg**）；"
             f"最高购电 3 小时（{', '.join(h['peak_hours'])}）具备 **{h['peak_3h_dr_potential_kwh']} kWh** 需求响应削峰潜力。"
+        )
+    if "audit_direct_green_and_cbam" in tool_results:
+        dg = tool_results["audit_direct_green_and_cbam"]
+        r_str = "，".join(f"{r['name']} **{r['value_pct']}%**（{'✓' if r['passed'] else '未达标'}）" for r in dg["redlines"])
+        lines.append(
+            f"- **绿电直连 650/1192 与 CBAM 合规**：{r_str}；储能物理绿电纯度 **{dg['battery_green_purity_pct']}%**；"
+            f"压减接网容量后年省电费 **{dg['annual_tariff_saving_wan']} 万元**，出口产品 CBAM 年省碳关税 **{dg['cbam_annual_saving_wan']} 万元**。"
+        )
+    if "evaluate_project_finance" in tool_results:
+        f = tool_results["evaluate_project_finance"]
+        lines.append(
+            f"- **能源工程金融可融资性**：总投资 **{f['total_capex_wan']} 万元**，WACC **{f['wacc_pct']}%**，"
+            f"P50 资本金 IRR **{f['p50_equity_irr_pct']}%**、P90 最低 DSCR **{f['p90_min_dscr']}x**（{'通过银行红线' if f['bankable'] else '需优化杠杆'}），"
+            f"LCOE **{f['lcoe_cny_kwh']} 元/kWh**，REITs 估值约 **{f['reits_exit_valuation_wan']} 万元**。"
+        )
+    if "run_milp_cvar_dispatch" in tool_results:
+        m = tool_results["run_milp_cvar_dispatch"]
+        lines.append(
+            f"- **HiGHS MILP 与两阶段 CVaR 调度**：MILP 电解槽启停 **{m['milp_startups']} 次**、产绿氢 **{m['milp_hydrogen_kg']} kg**（创收 **{m['milp_h2_revenue_cny']} 元**）；"
+            f"5 情景随机 CVaR 期望成本 **{m['cvar_expected_cost_cny']} 元**，90% 尾部 CVaR 控制在 **{m['cvar_90_tail_cny']} 元**。"
+        )
+    if "inspect_signal_diagnostics" in tool_results:
+        s = tool_results["inspect_signal_diagnostics"]
+        lines.append(
+            f"- **工业信号诊断（EKF + FFT）**：1 阶 RC-EKF 收敛后 SOC RMSE 仅 **{s['ekf_converged_rmse_pct']}%**（{s['ekf_status']}）；"
+            f"旋转设备包络谱监测主频 BPFO={s['fft_bpfo_hz']} Hz（信噪比 {s['fft_bpfo_snr']}×），{s['fft_diagnosis']}。"
         )
     if kb_hits:
         refs = "、".join(f"[{k['id']}] {k['title']}" for k in kb_hits)
@@ -273,6 +362,11 @@ def stream_copilot_turn(query: str, day: str | None = None, use_llm: bool = True
     if final_payload is None:
         final_payload = _local_grounded_answer(query, resolved_day, tool_results, kb_hits)
 
+    elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
+    try:
+        park_db.record_agent_metric("copilot_react", "AI 副驾驶 ReAct", elapsed_ms, tool_count=len(tool_ids), evidence_grounded=True)
+    except Exception:
+        pass
     yield ("final_answer", {
         **final_payload,
         "day": resolved_day,
@@ -281,5 +375,5 @@ def stream_copilot_turn(query: str, day: str | None = None, use_llm: bool = True
         "llm_note": llm_note,
         "source_fingerprint": data["fingerprint"],
         "ui_actions": ui_actions,
-        "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1),
+        "elapsed_ms": elapsed_ms,
     })
